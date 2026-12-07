@@ -159,7 +159,7 @@ export default function TripWorkspace({ tripId, onBackHome }) {
         message: toastMessage,
         actionId,
       });
-      scheduleToastClear(6000);
+      scheduleToastClear(5000);
     },
     [scheduleToastClear]
   );
@@ -317,6 +317,7 @@ export default function TripWorkspace({ tripId, onBackHome }) {
         onToggleTripStatus={handleToggleTripStatus}
         togglingStatus={togglingStatus}
         canUndo={undoStack.length > 0}
+        undoCount={undoStack.length}
         lastUndoLabel={undoStack[undoStack.length - 1]?.label || ''}
         isUndoing={isUndoing}
         onUndo={() => handleUndo()}

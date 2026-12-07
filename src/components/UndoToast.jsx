@@ -6,7 +6,7 @@ export default function UndoToast({ toast, isUndoing, onUndo, onDismiss }) {
 
   if (toast.kind === 'reverted') {
     return (
-      <div className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-950 px-4 py-2.5 text-xs font-semibold text-white shadow-lg sm:bottom-6 sm:left-auto sm:right-6 sm:translate-x-0">
+      <div className="fixed bottom-4 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-950 px-4 py-2.5 text-xs font-semibold text-white shadow-lg sm:bottom-6 sm:right-6">
         <CheckCircle2 className="h-4 w-4 text-emerald-400" />
         <span>{toast.message}</span>
       </div>
@@ -15,7 +15,7 @@ export default function UndoToast({ toast, isUndoing, onUndo, onDismiss }) {
 
   if (toast.kind === 'error') {
     return (
-      <div className="fixed bottom-4 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-rose-300 bg-rose-950 px-4 py-3 text-xs font-medium text-white shadow-lg sm:bottom-6 sm:left-auto sm:right-6 sm:translate-x-0">
+      <div className="fixed bottom-4 right-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm items-center justify-between gap-3 rounded-2xl border border-rose-300 bg-rose-950 px-4 py-3 text-xs font-medium text-white shadow-lg sm:bottom-6 sm:right-6">
         <div className="flex items-center gap-2">
           <AlertCircle className="h-4 w-4 shrink-0 text-rose-300" />
           <span>{toast.message}</span>
@@ -35,7 +35,7 @@ export default function UndoToast({ toast, isUndoing, onUndo, onDismiss }) {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-xs text-white shadow-xl sm:bottom-6 sm:left-auto sm:right-6 sm:translate-x-0"
+      className="fixed bottom-4 right-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm items-center justify-between gap-3 rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-xs text-white shadow-xl sm:bottom-6 sm:right-6"
     >
       <span className="truncate font-medium text-slate-100">{toast.message}</span>
 

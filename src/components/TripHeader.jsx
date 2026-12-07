@@ -27,6 +27,7 @@ export default function TripHeader({
   onToggleTripStatus,
   togglingStatus,
   canUndo,
+  undoCount = 0,
   lastUndoLabel,
   isUndoing,
   onUndo,
@@ -121,163 +122,177 @@ export default function TripHeader({
             </div>
           </div>
 
-          {/* Right: Undo + Share + Identity Switcher + Close Trip */}
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Persistent Undo Button */}
+          {/* Action Row: Share / Switcher / Close grouped on left, Undo pinned to far right */}
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Join Code Button */}
+              <button
+                type="button"
+                onClick={copyJoinCode}
+                title="Copy 6-character join code"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/15 px-2.5 py-1.5 font-mono text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25"
+              >
+                {copiedCode ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-200" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5 text-teal-100" />
+                )}
+                {trip.joinCode}
+              </button>
+
+              {/* Invite Link Button */}
+              <button
+                type="button"
+                onClick={copyInviteLink}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25"
+              >
+                {copiedLink ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-200" />
+                ) : (
+                  <Share2 className="h-3.5 w-3.5 text-teal-100" />
+                )}
+                <span className="hidden sm:inline">{copiedLink ? 'Link Copied' : 'Invite Link'}</span>
+              </button>
+
+              {/* User Switcher */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowUserSwitcher((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/30 bg-white/20 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/30"
+                >
+                  {isAdmin ? (
+                    <Crown className="h-3.5 w-3.5 text-amber-300" />
+                  ) : (
+                    <UserCheck className="h-3.5 w-3.5 text-teal-100" />
+                  )}
+                  <span>{currentMember?.name || 'Select User'}</span>
+                  <ChevronDown className="h-3.5 w-3.5 opacity-80" />
+                </button>
+
+                {showUserSwitcher && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-30"
+                      onClick={() => setShowUserSwitcher(false)}
+                    />
+                    <div className="absolute right-0 z-40 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-2 text-slate-900 shadow-xl">
+                      <div className="flex items-center justify-between px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        <span>Switch Tab Identity</span>
+                        {trip.isDemo && (
+                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold normal-case text-amber-800">
+                            Demo Unlocked
+                          </span>
+                        )}
+                      </div>
+                      <div className="space-y-1">
+                        {members.map((m) => {
+                          const isPinLocked =
+                            !trip.isDemo && Boolean(m.pin) && m.id !== currentMember?.id;
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() => {
+                                onSwitchMember(m.id);
+                                setShowUserSwitcher(false);
+                              }}
+                              className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs transition ${
+                                m.id === currentMember?.id
+                                  ? 'bg-brand-50 font-semibold text-brand-800'
+                                  : 'text-slate-700 hover:bg-slate-50'
+                              }`}
+                            >
+                              <span className="flex items-center gap-1.5 truncate">
+                                {m.name}
+                                {m.role === 'admin' && (
+                                  <Crown className="h-3 w-3 text-amber-500" />
+                                )}
+                                {isPinLocked && (
+                                  <Lock className="h-3 w-3 text-amber-600" />
+                                )}
+                              </span>
+                              <span className="text-[11px] text-slate-400">
+                                {m.isActive === false || m.leftAt ? 'Left' : 'Active'}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="mt-1 border-t border-slate-100 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowUserSwitcher(false);
+                            onSwitchMember(null);
+                          }}
+                          className="w-full rounded-xl px-2.5 py-2 text-left text-xs font-medium text-brand-700 hover:bg-brand-50"
+                        >
+                          + Join as another person...
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Close / Reopen Trip (Admin only) */}
+              {isAdmin && (
+                <button
+                  type="button"
+                  disabled={togglingStatus}
+                  onClick={onToggleTripStatus}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition disabled:opacity-60 ${
+                    isClosed
+                      ? 'border border-white/30 bg-white/95 text-slate-900 hover:bg-white'
+                      : 'border border-white/25 bg-slate-900/75 text-white backdrop-blur-sm hover:bg-slate-900'
+                  }`}
+                >
+                  {isClosed ? (
+                    <>
+                      <Unlock className="h-3.5 w-3.5" /> Reopen Trip
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-3.5 w-3.5" /> Close Trip
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+
+            {/* Far-Right Persistent Undo Button (aligned above right-edge balance pill) */}
             <button
               type="button"
               disabled={!canUndo || isUndoing}
               onClick={onUndo}
               title={
                 canUndo
-                  ? `Undo: ${lastUndoLabel} (Ctrl+Z / Cmd+Z)`
+                  ? `Undo: ${lastUndoLabel} (Ctrl+Z)`
                   : 'Nothing to undo'
               }
               aria-label={canUndo ? `Undo: ${lastUndoLabel}` : 'Nothing to undo'}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/15 px-2.5 py-1.5 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25 disabled:cursor-not-allowed disabled:opacity-40"
+              className={`ml-auto inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                canUndo
+                  ? 'border-white bg-white text-teal-800 shadow-sm hover:bg-teal-50'
+                  : 'border-white/20 bg-white/10 text-white/60 backdrop-blur-sm disabled:cursor-not-allowed'
+              }`}
             >
               {isUndoing ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-white" />
+                <Loader2
+                  className={`h-3.5 w-3.5 animate-spin ${
+                    canUndo ? 'text-teal-700' : 'text-white/70'
+                  }`}
+                />
               ) : (
-                <Undo2 className="h-3.5 w-3.5 text-white" />
+                <Undo2
+                  className={`h-3.5 w-3.5 ${
+                    canUndo ? 'text-teal-700' : 'text-white/60'
+                  }`}
+                />
               )}
-              <span>Undo</span>
+              <span>{canUndo ? `Undo (${undoCount})` : 'Undo'}</span>
             </button>
-
-            {/* Join Code Button */}
-            <button
-              type="button"
-              onClick={copyJoinCode}
-              title="Copy 6-character join code"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/15 px-2.5 py-1.5 font-mono text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25"
-            >
-              {copiedCode ? (
-                <Check className="h-3.5 w-3.5 text-emerald-200" />
-              ) : (
-                <Copy className="h-3.5 w-3.5 text-teal-100" />
-              )}
-              {trip.joinCode}
-            </button>
-
-            {/* Invite Link Button */}
-            <button
-              type="button"
-              onClick={copyInviteLink}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25"
-            >
-              {copiedLink ? (
-                <Check className="h-3.5 w-3.5 text-emerald-200" />
-              ) : (
-                <Share2 className="h-3.5 w-3.5 text-teal-100" />
-              )}
-              <span className="hidden sm:inline">{copiedLink ? 'Link Copied' : 'Invite Link'}</span>
-            </button>
-
-            {/* User Switcher */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setShowUserSwitcher((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/30 bg-white/20 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/30"
-              >
-                {isAdmin ? (
-                  <Crown className="h-3.5 w-3.5 text-amber-300" />
-                ) : (
-                  <UserCheck className="h-3.5 w-3.5 text-teal-100" />
-                )}
-                <span>{currentMember?.name || 'Select User'}</span>
-                <ChevronDown className="h-3.5 w-3.5 opacity-80" />
-              </button>
-
-              {showUserSwitcher && (
-                <>
-                  <div
-                    className="fixed inset-0 z-30"
-                    onClick={() => setShowUserSwitcher(false)}
-                  />
-                  <div className="absolute right-0 z-40 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-2 text-slate-900 shadow-xl">
-                    <div className="flex items-center justify-between px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                      <span>Switch Tab Identity</span>
-                      {trip.isDemo && (
-                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold normal-case text-amber-800">
-                          Demo Unlocked
-                        </span>
-                      )}
-                    </div>
-                    <div className="space-y-1">
-                      {members.map((m) => {
-                        const isPinLocked =
-                          !trip.isDemo && Boolean(m.pin) && m.id !== currentMember?.id;
-                        return (
-                          <button
-                            key={m.id}
-                            type="button"
-                            onClick={() => {
-                              onSwitchMember(m.id);
-                              setShowUserSwitcher(false);
-                            }}
-                            className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs transition ${
-                              m.id === currentMember?.id
-                                ? 'bg-brand-50 font-semibold text-brand-800'
-                                : 'text-slate-700 hover:bg-slate-50'
-                            }`}
-                          >
-                            <span className="flex items-center gap-1.5 truncate">
-                              {m.name}
-                              {m.role === 'admin' && (
-                                <Crown className="h-3 w-3 text-amber-500" />
-                              )}
-                              {isPinLocked && (
-                                <Lock className="h-3 w-3 text-amber-600" />
-                              )}
-                            </span>
-                            <span className="text-[11px] text-slate-400">
-                              {m.isActive === false || m.leftAt ? 'Left' : 'Active'}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div className="mt-1 border-t border-slate-100 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowUserSwitcher(false);
-                          onSwitchMember(null);
-                        }}
-                        className="w-full rounded-xl px-2.5 py-2 text-left text-xs font-medium text-brand-700 hover:bg-brand-50"
-                      >
-                        + Join as another person...
-                      </button>
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* Close / Reopen Trip (Admin only) */}
-            {isAdmin && (
-              <button
-                type="button"
-                disabled={togglingStatus}
-                onClick={onToggleTripStatus}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition disabled:opacity-60 ${
-                  isClosed
-                    ? 'border border-white/30 bg-white/95 text-slate-900 hover:bg-white'
-                    : 'border border-white/25 bg-slate-900/75 text-white backdrop-blur-sm hover:bg-slate-900'
-                }`}
-              >
-                {isClosed ? (
-                  <>
-                    <Unlock className="h-3.5 w-3.5" /> Reopen Trip
-                  </>
-                ) : (
-                  <>
-                    <Lock className="h-3.5 w-3.5" /> Close Trip
-                  </>
-                )}
-              </button>
-            )}
           </div>
         </div>
 
