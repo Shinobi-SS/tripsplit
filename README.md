@@ -139,3 +139,11 @@ All monetary math is implemented in pure deterministic JavaScript inside [`src/u
 ### 7. Travelers & Attendance Windows
 ![Travelers, Attendance Windows & Profile PIN Protection](./screenshots/07-travelers-attendance.jpg)
 *Member roster tracking exact join/leave timestamps, Demo Mode role switching, and optional 4-digit profile PIN controls.*
+
+### 8. Shared Trip Notes & Reminders
+![Shared Trip Notes & Reminders](./screenshots/08-trip-notes.png)
+*Real-time Trip Notes tab separating active/pinned reminders from completed items with `Completed by <Name>` attribution and Reopen controls.*
+
+### 9. Right-Aligned Undo Control
+![Right-Aligned Undo Control in Trip Header](./screenshots/09-undo-header.png)
+*Ocean-teal trip header featuring the far-right Undo control aligned above the right-edge balance badge alongside glass Join Code, Invite Link, Switcher, and Live Balances pills.*
