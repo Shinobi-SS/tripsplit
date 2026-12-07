@@ -1,4 +1,4 @@
-# TripSplit
+﻿# TripSplit
 
 **Live Demo:** https://tripsplit-dun.vercel.app  
 **Repository:** https://github.com/Shinobi-SS/tripsplit
@@ -126,6 +126,7 @@ All monetary math is implemented in pure deterministic JavaScript inside [`src/u
 - **Architecture-First Prompting**: Scoped core system invariants first—multi-stop Firestore schema (`trips`, `members`, `stops`, `expenses`, `settlements`, `notes`), deterministic integer-paise splitting (`src/utils/settlement.js`), and real-time `onSnapshot` synchronization—before layering visual polish, route maps, UPI QR export, and trip notes.
 - **Iterative Edge-Case & UI Debugging**: Fixed Leaflet pane and map Legend z-index overlap beneath the sticky top trip header using `z-[1100]` + `relative isolate z-10`, split heavy Leaflet/Recharts/Firebase chunks via `React.lazy()` + Vite `manualChunks` for mobile load speed, and ensured every **"Try Demo Trip (Rajasthan)"** click seeds an isolated Firestore trip session so concurrent evaluators never collide.
 - **Verification Discipline**: Ran the automated settlement verification script (`verify_settlement.mjs`) alongside production `npm run build` bundle checks after every feature iteration to confirm zero rounding drift and clean chunk compilation.
+I built TripSplit through iterative prompting with Gemini and Antigravity, taking ownership of the product design, testing, and debugging. I scoped the features—including multi-step Undo, optional profile PINs, color-coded route markers, local food guides, and shared Trip Notes—then tested each iteration live across tabs and devices to describe and resolve bugs like Leaflet z-index overlaps, bundle performance, and state rollbacks. This process taught me how to break an idea into clear, testable requirements, how Firebase Firestore real-time sync fits into a frontend architecture, and why financial logic must remain exact, deterministic, and independently verified.
 
 ---
 
@@ -141,11 +142,7 @@ All monetary math is implemented in pure deterministic JavaScript inside [`src/u
 | **Multi-Step Undo** (`Ctrl+Z` / header Undo button) | Delete an expense, remove a stop, or toggle a member's status, then click the top-right **Undo (1)** header button, the 5-second bottom-right toast **Undo** button, or press `Ctrl+Z` / `Cmd+Z`. | Reverts the deleted item or status change cleanly in Firestore while preserving concurrent edits made by other travelers. |
 
 ---
-## How I Built This
 
-I built TripSplit through iterative prompting with Gemini and Antigravity, taking ownership of the product design, testing, and debugging. I scoped the features—including multi-step Undo, optional profile PINs, color-coded route markers, local food guides, and shared Trip Notes—then tested each iteration live across tabs and devices to describe and resolve bugs like Leaflet z-index overlaps, bundle performance, and state rollbacks. This process taught me how to break an idea into clear, testable requirements, how Firebase Firestore real-time sync fits into a frontend architecture, and why financial logic must remain exact, deterministic, and independently verified.
-
----
 ## Screenshots
 
 ### 1. Landing Hero & One-Click Rajasthan Demo
@@ -157,7 +154,7 @@ I built TripSplit through iterative prompting with Gemini and Antigravity, takin
 *Dynamic multi-city route stops builder with smart comma/arrow parsing, default travel mode selection, and optional 4-digit Admin PIN.*
 
 ### 3. Multi-Traveler Route Map & Journey Log
-![Multi-Traveler Color-Coded Route Map & Journey Log](./screenshots/03-multi-traveler-route-map.jpg)
+![Multi-Traveler Color-Coded Route Map & Journey Log](./screenshots/03-multi-traveler-route-map-v2.jpg)
 *Split-panel Leaflet + Esri World Street Map showing parallel color-coded traveler paths across India, floating Color Legend, and chronological Trip Journey Log.*
 
 ### 4. Minimized Settlement Plan, WhatsApp Copy & UPI QR
@@ -165,7 +162,7 @@ I built TripSplit through iterative prompting with Gemini and Antigravity, takin
 *Greedy min-cash-flow settlement cards with one-click WhatsApp export, Pay via UPI QR action, CSV export, and creditor/Admin-verified settlement confirmation.*
 
 ### 5. Spend Analytics (Category Breakdown & Daily Trend)
-![Category-Wise Spend & Day-Wise Spending Trend](./screenshots/05-spend-analytics.jpg)
+![Category-Wise Spend & Day-Wise Spending Trend](./screenshots/05-spend-analytics-v2.jpg)
 *Interactive Recharts donut breakdown by expense category and daily/cumulative spending trend chart.*
 
 ### 6. Paid vs. Consumed Comparison
@@ -185,5 +182,5 @@ I built TripSplit through iterative prompting with Gemini and Antigravity, takin
 *Ocean-teal trip header featuring the far-right Undo control aligned above the right-edge balance badge alongside glass Join Code, Invite Link, Switcher, and Live Balances pills.*
 
 ### 10. Stop Local Food & Must-Visit Guide
-![Stop Local Food & Must-Visit Guide](./screenshots/10-local-food-guide.jpg)
+![Stop Local Food & Must-Visit Guide](./screenshots/10-local-food-guide-v2.jpg)
 *Collapsible Local Guide & Food drawer inside Route Planner stop cards highlighting Must-Visit Places, Famous Local Food, and Travel Tips beneath the sticky trip header.*
