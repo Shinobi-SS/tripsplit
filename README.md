@@ -141,7 +141,11 @@ All monetary math is implemented in pure deterministic JavaScript inside [`src/u
 | **Multi-Step Undo** (`Ctrl+Z` / header Undo button) | Delete an expense, remove a stop, or toggle a member's status, then click the top-right **Undo (1)** header button, the 5-second bottom-right toast **Undo** button, or press `Ctrl+Z` / `Cmd+Z`. | Reverts the deleted item or status change cleanly in Firestore while preserving concurrent edits made by other travelers. |
 
 ---
+## How I Built This
 
+I built TripSplit through iterative prompting with Gemini and Antigravity, taking ownership of the product design, testing, and debugging. I scoped the features—including multi-step Undo, optional profile PINs, color-coded route markers, local food guides, and shared Trip Notes—then tested each iteration live across tabs and devices to describe and resolve bugs like Leaflet z-index overlaps, bundle performance, and state rollbacks. This process taught me how to break an idea into clear, testable requirements, how Firebase Firestore real-time sync fits into a frontend architecture, and why financial logic must remain exact, deterministic, and independently verified.
+
+---
 ## Screenshots
 
 ### 1. Landing Hero & One-Click Rajasthan Demo
