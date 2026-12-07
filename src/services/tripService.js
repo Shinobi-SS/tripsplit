@@ -520,11 +520,44 @@ export async function setSettlementStatus(tripId, tx, isSettled, actor) {
 }
 
 /**
- * Subscribe to real-time updates for a trip and its members, stops, expenses, and settlements subcollections.
+ * Shared Trip Notes & Reminders CRUD (`trips/{tripId}/notes`).
+ */
+export async function addTripNote(tripId, { text, authorName, isPinned = false }) {
+  const firestore = ensureDb();
+  const nowIso = new Date().toISOString();
+  const docRef = await addDoc(collection(firestore, 'trips', tripId, 'notes'), {
+    text: String(text || '').trim(),
+    authorName: authorName || 'Member',
+    isPinned: Boolean(isPinned),
+    isCompleted: false,
+    completedBy: null,
+    completedAt: null,
+    createdAt: nowIso,
+  });
+  return docRef.id;
+}
+
+export async function updateTripNote(tripId, noteId, updates) {
+  const firestore = ensureDb();
+  await updateDoc(doc(firestore, 'trips', tripId, 'notes', noteId), updates);
+}
+
+export async function deleteTripNote(tripId, noteId) {
+  const firestore = ensureDb();
+  await deleteDoc(doc(firestore, 'trips', tripId, 'notes', noteId));
+}
+
+export async function restoreTripNote(tripId, noteId, noteData) {
+  const firestore = ensureDb();
+  await setDoc(doc(firestore, 'trips', tripId, 'notes', noteId), noteData);
+}
+
+/**
+ * Subscribe to real-time updates for a trip and its members, stops, expenses, settlements, and notes subcollections.
  */
 export function subscribeToTripWorkspace(tripId, callbacks) {
   const firestore = ensureDb();
-  const { onTrip, onMembers, onStops, onExpenses, onSettlements, onError } = callbacks;
+  const { onTrip, onMembers, onStops, onExpenses, onSettlements, onNotes, onError } = callbacks;
 
   const unsubTrip = onSnapshot(
     doc(firestore, 'trips', tripId),
@@ -572,12 +605,21 @@ export function subscribeToTripWorkspace(tripId, callbacks) {
     onError
   );
 
+  const unsubNotes = onSnapshot(
+    query(collection(firestore, 'trips', tripId, 'notes'), orderBy('createdAt', 'desc')),
+    (snap) => {
+      onNotes?.(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+    },
+    onError
+  );
+
   return () => {
     unsubTrip();
     unsubMembers();
     unsubStops();
     unsubExpenses();
     unsubSettlements();
+    unsubNotes();
   };
 }
 
@@ -811,6 +853,27 @@ export async function createDemoRajasthanTrip() {
     createdBy: karanRef.id,
     createdAt: '2026-01-01T00:00:30.000Z',
     updatedAt: nowIso,
+  });
+
+  // Demo Trip Notes & Reminders
+  const notesCol = collection(firestore, 'trips', tripRef.id, 'notes');
+  batch.set(doc(notesCol), {
+    text: 'Gave clothes to Jaipur hotel laundry — collect before 8:00 AM cab',
+    authorName: 'Karan',
+    isPinned: true,
+    isCompleted: false,
+    completedBy: null,
+    completedAt: null,
+    createdAt: '2026-01-01T00:01:10.000Z',
+  });
+  batch.set(doc(notesCol), {
+    text: 'Confirm Pushkar–Udaipur bus seats and save e-tickets',
+    authorName: 'Riya',
+    isPinned: false,
+    isCompleted: true,
+    completedBy: 'Riya',
+    completedAt: nowIso,
+    createdAt: '2026-01-01T00:01:00.000Z',
   });
 
   await batch.commit();

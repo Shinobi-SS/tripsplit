@@ -5,6 +5,7 @@ import {
   Loader2,
   Map,
   Receipt,
+  StickyNote,
   Users,
 } from 'lucide-react';
 import {
@@ -29,6 +30,7 @@ const ExpensesTab = lazy(() => import('./ExpensesTab.jsx'));
 const RoutePlannerTab = lazy(() => import('./RoutePlannerTab.jsx'));
 const AnalyticsTab = lazy(() => import('./AnalyticsTab.jsx'));
 const MembersTab = lazy(() => import('./MembersTab.jsx'));
+const NotesTab = lazy(() => import('./NotesTab.jsx'));
 
 function TabLoadingFallback() {
   return (
@@ -45,6 +47,7 @@ const TABS = [
   { id: 'expenses', label: 'Expenses', icon: Receipt },
   { id: 'route', label: 'Route Planner', icon: Map },
   { id: 'analytics', label: 'Balances & Analytics', icon: BarChart3 },
+  { id: 'notes', label: 'Trip Notes', icon: StickyNote },
   { id: 'members', label: 'Members', icon: Users },
 ];
 
@@ -54,6 +57,7 @@ export default function TripWorkspace({ tripId, onBackHome }) {
   const [stops, setStops] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [settlementRecords, setSettlementRecords] = useState([]);
+  const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [activeTab, setActiveTab] = useState('expenses');
@@ -114,6 +118,7 @@ export default function TripWorkspace({ tripId, onBackHome }) {
       onStops: (list) => setStops(list),
       onExpenses: (list) => setExpenses(list),
       onSettlements: (list) => setSettlementRecords(list),
+      onNotes: (list) => setNotes(list),
       onError: (err) => {
         setLoadError(
           err?.message ||
@@ -129,6 +134,11 @@ export default function TripWorkspace({ tripId, onBackHome }) {
   const currentMember = useMemo(
     () => members.find((m) => m.id === activeMemberId) || null,
     [members, activeMemberId]
+  );
+
+  const pendingNotesCount = useMemo(
+    () => notes.filter((n) => !n.isCompleted).length,
+    [notes]
   );
 
   const financials = useMemo(
@@ -352,6 +362,8 @@ export default function TripWorkspace({ tripId, onBackHome }) {
                 ? expenses.length
                 : tab.id === 'route'
                 ? stops.length
+                : tab.id === 'notes'
+                ? pendingNotesCount
                 : tab.id === 'members'
                 ? members.length
                 : null;
@@ -418,6 +430,15 @@ export default function TripWorkspace({ tripId, onBackHome }) {
               settlementRecords={settlementRecords}
               onToggleTripStatus={handleToggleTripStatus}
               togglingStatus={togglingStatus}
+              onRecordAction={recordUndoableAction}
+            />
+          )}
+
+          {activeTab === 'notes' && (
+            <NotesTab
+              trip={trip}
+              notes={notes}
+              currentMember={currentMember}
               onRecordAction={recordUndoableAction}
             />
           )}

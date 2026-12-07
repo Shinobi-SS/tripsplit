@@ -28,6 +28,7 @@ TripSplit lets travel groups plan multi-stop itineraries together, handle late j
 - **Pay via UPI QR & Deep Link**: For INR trips, each settlement row includes a **"Pay via UPI"** modal with optional saved UPI ID per member, scannable client-side QR code (`upi://pay?...`), and mobile UPI app deep-link.
 - **Optional 4-Digit Profile PINs & Verified Settlement Confirmation**: Custom trips support optional 4-digit PINs per member (including an optional Admin PIN on trip creation) to prevent profile impersonation, while Demo Trips stay unlocked (`Demo Mode: Instant role switching enabled`) for frictionless evaluation. Only the **Trip Admin** or the **Creditor** (recipient) can confirm a transfer via **"Mark as Settled"**, recording `Confirmed by [Name]` on the settlement card and in the **Trip Journey Log**.
 - **Firestore-Synced "Mark as Settled" Toggle**: Each minimized transfer row can be toggled between Pending and `Settled ✓` in real time across all connected tabs (with Undo support).
+- **Shared Trip Notes & Reminders (with real-time completion tracking)**: Dedicated **Trip Notes** tab synced via Firestore `onSnapshot` (`trips/{tripId}/notes`) where any member can post, pin, delete, mark reminders completed (recording `Completed by <Name>`), or reopen them, with pending note counts shown on the tab badge and Undo support.
 - **Export Expenses (CSV)**: Downloads an RFC-4180 CSV spreadsheet of all trip expenses, categories, payers, and exact per-member shares.
 
 ---
