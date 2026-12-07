@@ -611,7 +611,7 @@ export default function RouteMap({
         </div>
       </div>
 
-      <div className="relative">
+      <div className="relative isolate z-10">
         <div ref={containerRef} className="z-0 h-80 w-full sm:h-[420px]" />
 
         {/* Compact Floating Color Legend (Bottom-Left) */}

@@ -293,7 +293,7 @@ export default function AnalyticsTab({
               ) : (
                 <MessageCircle className="h-3.5 w-3.5 text-emerald-700" />
               )}
-              {copiedWhatsApp ? 'Copied for WhatsApp!' : 'Copy Settlement for WhatsApp'}
+              {copiedWhatsApp ? 'Copied!' : 'Copy for WhatsApp'}
             </button>
 
             <button

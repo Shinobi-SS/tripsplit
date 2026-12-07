@@ -5,9 +5,13 @@ import {
   Bike,
   Bus,
   Car,
+  ChevronDown,
+  ChevronUp,
   Clock,
+  Compass,
   Edit3,
   Footprints,
+  Lightbulb,
   MapPin,
   Plane,
   Plus,
@@ -16,6 +20,7 @@ import {
   Train,
   Trash2,
   Users,
+  Utensils,
   X,
 } from 'lucide-react';
 import { TRAVEL_MODES } from '../utils/constants.js';
@@ -37,6 +42,7 @@ import {
 import TripJourneyLog from './TripJourneyLog.jsx';
 import EditJourneysModal from './EditJourneysModal.jsx';
 import { buildTravelerProfiles } from '../utils/journey.js';
+import { getCityGuide } from '../utils/cityGuides.js';
 
 const RouteMap = lazy(() => import('./RouteMap.jsx'));
 
@@ -182,12 +188,14 @@ function StopModal({ mode, initialStop, onClose, onSave, saving }) {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Notes</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Notes & Custom Travel Tips
+            </label>
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Hotels, train numbers, places to visit..."
+              placeholder="Hotels, train numbers, local food or custom travel tips..."
               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none"
             />
           </div>
@@ -233,6 +241,14 @@ export default function RoutePlannerTab({
   const [selectedMemberId, setSelectedMemberId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [guideOverrides, setGuideOverrides] = useState({});
+
+  const toggleGuide = (stopId, currentlyOpen) => {
+    setGuideOverrides((prev) => ({
+      ...prev,
+      [stopId]: !currentlyOpen,
+    }));
+  };
 
   const travelerProfiles = useMemo(
     () => buildTravelerProfiles(members, stops),
@@ -430,7 +446,7 @@ export default function RoutePlannerTab({
 
       {/* Split-Panel: Interactive Map (~60%) + Trip Journey Log (~40%) */}
       <div className="grid gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-7">
+        <div className="relative isolate z-10 lg:col-span-7">
           <Suspense
             fallback={
               <div className="flex h-80 items-center justify-center rounded-2xl border border-slate-200 border-t-4 border-t-teal-500 bg-white/95 text-xs font-semibold text-slate-500 shadow-sm sm:h-[420px]">
@@ -580,6 +596,83 @@ export default function RoutePlannerTab({
                       )}
                     </div>
                   </div>
+                  {(() => {
+                    const guide = getCityGuide(stop.name);
+                    const isGuideOpen =
+                      guideOverrides[stop.id] ?? (Boolean(trip.isDemo) && !guide.isGeneralFallback);
+
+                    return (
+                      <div className="mt-3 border-t border-slate-100 pt-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => toggleGuide(stop.id, isGuideOpen)}
+                            aria-expanded={isGuideOpen}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                              isGuideOpen
+                                ? 'border-amber-300 bg-amber-50 text-amber-900'
+                                : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-amber-200 hover:bg-amber-50/70 hover:text-amber-900'
+                            }`}
+                          >
+                            <Compass className="h-3.5 w-3.5 text-amber-600" />
+                            <span>Local Guide &amp; Food</span>
+                            {isGuideOpen ? (
+                              <ChevronUp className="h-3.5 w-3.5 text-amber-700" />
+                            ) : (
+                              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                            )}
+                          </button>
+                          {!isGuideOpen && (
+                            <span className="truncate text-xs text-slate-500">
+                              Try: {guide.localFood.slice(0, 2).join(', ')}
+                            </span>
+                          )}
+                        </div>
+
+                        {isGuideOpen && (
+                          <div className="mt-2.5 grid gap-2.5 rounded-xl border border-amber-200/80 bg-amber-50/50 p-3 sm:grid-cols-2">
+                            <div>
+                              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-900">
+                                <MapPin className="h-3.5 w-3.5 text-amber-600" />
+                                Must-Visit Places
+                              </p>
+                              <ul className="mt-1.5 space-y-1 text-xs text-slate-700">
+                                {guide.mustVisit.map((place) => (
+                                  <li key={place} className="flex items-start gap-1.5">
+                                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-500" />
+                                    <span>{place}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+
+                            <div>
+                              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-900">
+                                <Utensils className="h-3.5 w-3.5 text-rose-600" />
+                                Famous Local Food
+                              </p>
+                              <ul className="mt-1.5 space-y-1 text-xs text-slate-700">
+                                {guide.localFood.map((dish) => (
+                                  <li key={dish} className="flex items-start gap-1.5">
+                                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-rose-500" />
+                                    <span>{dish}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+
+                            <div className="flex items-start gap-2 rounded-lg border border-amber-200/70 bg-white/95 px-2.5 py-2 text-xs text-slate-700 sm:col-span-2">
+                              <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                              <div>
+                                <span className="font-semibold text-slate-900">Travel Tip: </span>
+                                <span>{guide.travelTip}</span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Connector Leg between stop[index] and stop[index + 1] */}
