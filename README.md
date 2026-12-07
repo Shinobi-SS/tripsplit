@@ -121,6 +121,27 @@ All monetary math is implemented in pure deterministic JavaScript inside [`src/u
 
 ---
 
+## How I Built This (Prompting & Verification Workflow)
+
+- **Architecture-First Prompting**: Scoped core system invariants first—multi-stop Firestore schema (`trips`, `members`, `stops`, `expenses`, `settlements`, `notes`), deterministic integer-paise splitting (`src/utils/settlement.js`), and real-time `onSnapshot` synchronization—before layering visual polish, route maps, UPI QR export, and trip notes.
+- **Iterative Edge-Case & UI Debugging**: Fixed Leaflet pane and map Legend z-index overlap beneath the sticky top trip header using `z-[1100]` + `relative isolate z-10`, split heavy Leaflet/Recharts/Firebase chunks via `React.lazy()` + Vite `manualChunks` for mobile load speed, and ensured every **"Try Demo Trip (Rajasthan)"** click seeds an isolated Firestore trip session so concurrent evaluators never collide.
+- **Verification Discipline**: Ran the automated settlement verification script (`verify_settlement.mjs`) alongside production `npm run build` bundle checks after every feature iteration to confirm zero rounding drift and clean chunk compilation.
+
+---
+
+## Edge-Case Verification Guide
+
+| Scenario | Where to Click / Test | Expected Result |
+| --- | --- | --- |
+| **Late Joiner** (`joinedAt` excludes prior expenses) | Launch **"Try Demo Trip (Rajasthan)"** → open **Expenses** and inspect Day 1–3 items (e.g., Jaipur hotel/food), or open **Members** to view join dates vs. **Add Expense** on an earlier date. | Day-4 joiner **Neha** (`joinedAt` on Day 4) is automatically excluded from expenses dated before Day 4 and only auto-selected on expenses from Day 4 onward. |
+| **Early Leaver** (`leftAt` stops charges after departure) | In the **Members** tab, mark a member as Left / set an earlier departure date (`leftAt`), then click **Add Expense** in **Expenses** with a date after `leftAt`. | The departed member is automatically unchecked from default participants for expenses dated after `leftAt` (unless explicitly overridden by the Admin). |
+| **Uneven Split & Rounding** (deterministic sum) | In **Expenses** → **Add Expense**, enter an amount indivisible by the participant count (e.g., `₹100` split equally across `3` members) and inspect individual shares / **Balances & Analytics**. | `splitEqualMinorUnits` allocates integer minor units deterministically (`₹33.34`, `₹33.33`, `₹33.33`), so participant shares sum to the exact `₹100.00` total with zero rounding drift. |
+| **Minimized Settlement** (`≤ n - 1` transfers, zero cycles) | Open **Balances & Analytics** → **Minimized Settlement Plan** (or click **Close Trip** as Admin for the final settlement view). | Circular debts collapse into direct largest-creditor/largest-debtor transfers, producing at most `n - 1` transfers whose net sum reconciles every member's balance to zero. |
+| **Real-Time Multi-User Sync** (`onSnapshot` across tabs) | Click **Invite Link** in the header, open it in a second browser tab as another traveler, and add an expense or post/complete a note in **Trip Notes**. | Both tabs update balances, **Live Balances** pills, and **Trip Notes** live in real time via Firestore `onSnapshot` without refreshing. |
+| **Multi-Step Undo** (`Ctrl+Z` / header Undo button) | Delete an expense, remove a stop, or toggle a member's status, then click the top-right **Undo (1)** header button, the 5-second bottom-right toast **Undo** button, or press `Ctrl+Z` / `Cmd+Z`. | Reverts the deleted item or status change cleanly in Firestore while preserving concurrent edits made by other travelers. |
+
+---
+
 ## Screenshots
 
 ### 1. Landing Hero & One-Click Rajasthan Demo
