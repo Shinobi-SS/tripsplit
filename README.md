@@ -148,3 +148,7 @@ All monetary math is implemented in pure deterministic JavaScript inside [`src/u
 ### 9. Right-Aligned Undo Control
 ![Right-Aligned Undo Control in Trip Header](./screenshots/09-undo-header.png)
 *Ocean-teal trip header featuring the far-right Undo control aligned above the right-edge balance badge alongside glass Join Code, Invite Link, Switcher, and Live Balances pills.*
+
+### 10. Stop Local Food & Must-Visit Guide
+![Stop Local Food & Must-Visit Guide](./screenshots/10-local-food-guide.png)
+*Collapsible Local Guide & Food drawer inside Route Planner stop cards highlighting Must-Visit Places, Famous Local Food, and Travel Tips beneath the sticky trip header.*
