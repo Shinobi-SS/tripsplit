@@ -1,10 +1,11 @@
 # TripSplit
 
-**Live Demo:** https://tripsplit-dun.vercel.app
+**Live Demo:** https://tripsplit-dun.vercel.app  
+**Repository:** https://github.com/Shinobi-SS/tripsplit
 
-**Collaborative Group Travel Planner & Fair Expense Splitter** built with React (Vite), Tailwind CSS, Recharts, Leaflet + OpenStreetMap, and Firebase Firestore.
+**Collaborative Group Travel Planner & Fair Expense Splitter** built with React (Vite), Tailwind CSS, Recharts, Leaflet + Esri World Street Map, and Firebase Firestore.
 
-TripSplit lets travel groups plan multi-stop itineraries together, handle late joiners and early leavers without spreadsheet friction, split bills down to the exact paisa/cent, and settle up in the fewest possible transfers.
+TripSplit lets travel groups plan multi-stop itineraries together, handle late joiners and early leavers without spreadsheet friction, split bills down to the exact paisa/cent, and settle up with greedy debt simplification guaranteeing at most `n - 1` transfers.
 
 ---
 
@@ -23,7 +24,7 @@ TripSplit lets travel groups plan multi-stop itineraries together, handle late j
 ## Extra Features Implemented
 
 - **Multi-Step Undo & Real-Time Rollback**: Tracks the user's last 15 actions in memory across expenses, stops, travel modes, journeys, member updates, and settlement toggles; includes a top-right header Undo button with high-contrast active counter badge (`Undo (1)`) and last-action tooltip, `Ctrl+Z` / `Cmd+Z` keyboard shortcut, a 5-second bottom-right floating action toast, and item-level Firestore rollback (preserving concurrent edits from other users).
-- **Multi-Traveler Color-Coded Route Map & Journey Log**: Split-panel Leaflet + OpenStreetMap view with clickable per-traveler color pills, parallel subway-style offset paths for shared legs, dashed inbound/outbound home-city connectors, stop join/leave popups, an **Edit Journeys** modal, built-in Indian/global city coordinates + cached Nominatim fallback, and a chronological **Trip Journey Log** filterable by traveler or route events.
+- **Multi-Traveler Color-Coded Route Map & Journey Log**: Split-panel Leaflet + Esri World Street Map view with clickable per-traveler color pills, parallel subway-style offset paths for shared legs, dashed inbound/outbound home-city connectors, stop join/leave popups, an **Edit Journeys** modal, built-in Indian/global city coordinates + cached Nominatim fallback, and a chronological **Trip Journey Log** filterable by traveler or route events.
 - **Stop Local Food & Must-Visit Guide**: Built-in curated city guide (`src/utils/cityGuides.js`) displayed via a collapsible **Local Guide & Food** drawer inside every Route Planner stop card (highlighting **Must-Visit Places**, **Famous Local Food**, and **Travel Tips** for major Indian destinations including all 5 Rajasthan demo stops, with a general checklist fallback and custom stop notes support for any custom city).
 - **One-Click WhatsApp Settlement Export**: One-click **"Copy for WhatsApp"** button in the Minimized Settlement Plan header (both closed-trip summary and Analytics tab) copies the trip name, total cost, per-person average, and exact `Payer → Receiver: ₹Amount` transfers to the clipboard and switches to **"Copied!"** for 2.5 seconds.
 - **Pay via UPI QR & Deep Link**: For INR trips, each settlement row includes a **"Pay via UPI"** modal with optional saved UPI ID per member, scannable client-side QR code (`upi://pay?...`), and mobile UPI app deep-link.
@@ -34,11 +35,12 @@ TripSplit lets travel groups plan multi-stop itineraries together, handle late j
 
 ---
 
-## Tech Stack
+## Tech Stack & Starter Declaration
 
-- **Frontend**: React 18, Vite 6, Tailwind CSS 3, Lucide React
-- **Charts & Maps**: Recharts (`PieChart`, `AreaChart`, `BarChart`), Leaflet + OpenStreetMap + Nominatim, `qrcode`
-- **Backend / Sync**: Firebase Firestore (v10+ modular SDK)
+- **Frontend**: React 18, Vite 6, Tailwind CSS 3, Lucide icons (`lucide-react`)
+- **Charts & Maps**: Recharts (`PieChart`, `AreaChart`, `BarChart`), Leaflet + Esri World Street Map tiles + Nominatim geocoding fallback, `qrcode`
+- **Backend / Sync**: Firebase SDK (Firebase Firestore & Anonymous Auth, v11 modular SDK)
+- **Starter & Libraries Note**: Bootstrapped from the standard **Vite + React** starter template; all UI, data visualizations, mapping, and persistence rely on the third-party libraries listed above (**Tailwind CSS**, **Firebase SDK**, **Leaflet**, **Recharts**, **Lucide icons**, and **`qrcode`**).
 
 ---
 
@@ -104,10 +106,18 @@ All monetary math is implemented in pure deterministic JavaScript inside [`src/u
    - Each member's net balance is `netMinor = paidMinor - consumedMinor`.
    - When the payer participates in their own split, their own share is included in `consumedMinor`, canceling against `paidMinor` so they are never counted as owing themselves or being owed their own share.
 
-4. **Greedy Min-Cash-Flow Debt Simplification (`computeMinimalSettlements`)**:
+4. **Greedy Cash-Flow Debt Simplification (`computeMinimalSettlements`)**:
    - Separates members into creditors (`netMinor > 0`) and debtors (`netMinor < 0`).
-   - Repeatedly matches the largest remaining creditor with the largest remaining debtor, transferring `min(creditor, debtor)` until all balances reach `0`.
-   - Automatically collapses circular debts (e.g., `A → B → C → A`) into the minimum number of direct transfers.
+   - Uses a greedy largest-creditor / largest-debtor matching algorithm, repeatedly transferring `min(creditor, debtor)` until all balances reach `0`.
+   - Collapses circular debts (e.g., `A → B → C → A`) deterministically and guarantees at most `n - 1` direct transfers for `n` non-settled balances (note: exact global minimum transfer count via subset-sum partitioning is NP-hard; greedy matching provides a fast, predictable `≤ n - 1` bound).
+
+---
+
+## Design & Security Notes
+
+- **Tab-Scoped Traveler Identity (`sessionStorage`)**: Active traveler selection is stored intentionally in `sessionStorage` rather than shared browser storage so multiple tabs can simulate different group members simultaneously for multi-user testing without clobbering one another.
+- **Date-Level Attendance Windows + Sub-Day Overrides**: Late-joiner (`joinedAt`) and early-leaver (`leftAt`) auto-selection compares calendar dates (`YYYY-MM-DD`, i.e., `joinedAt_date <= expenseDate <= leftAt_date`), while manual per-expense participant toggles let users handle sub-day exceptions (such as skipping Day 4 breakfast or pre-booked stays).
+- **Lightweight UX PINs & Environment Hygiene**: Optional 4-digit trip/member PINs serve purely as lightweight client-side UX convenience for trusted travel groups to reduce accidental profile switching—not cryptographic backend authentication or enforced server-side access control. Firebase client configuration is loaded strictly via Vite environment variables (documented in `.env.example`), with `.env.local` excluded by `.gitignore`.
 
 ---
 
