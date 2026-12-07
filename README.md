@@ -1,5 +1,7 @@
 # TripSplit
 
+**Live Demo:** https://tripsplit-dun.vercel.app
+
 **Collaborative Group Travel Planner & Fair Expense Splitter** built with React (Vite), Tailwind CSS, Recharts, Leaflet + OpenStreetMap, and Firebase Firestore.
 
 TripSplit lets travel groups plan multi-stop itineraries together, handle late joiners and early leavers without spreadsheet friction, split bills down to the exact paisa/cent, and settle up in the fewest possible transfers.
