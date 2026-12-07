@@ -1,12 +1,12 @@
 import React, { Suspense, lazy, useMemo, useState } from 'react';
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
+  ComposedChart,
   Legend,
+  Line,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -87,14 +87,72 @@ export default function AnalyticsTab({
     [financials.memberStats, trip.currency]
   );
 
-  const dailyChartData = useMemo(
-    () =>
-      financials.dailyTrend.map((d) => ({
-        ...d,
-        label: formatDisplayDate(d.date),
-      })),
-    [financials.dailyTrend]
-  );
+  const dailyChartData = useMemo(() => {
+    const parseIsoDay = (str) => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(str || '').trim());
+      if (!m) return null;
+      return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    };
+
+    const formatIsoDay = (utcDate) => {
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${utcDate.getUTCFullYear()}-${pad(utcDate.getUTCMonth() + 1)}-${pad(
+        utcDate.getUTCDate()
+      )}`;
+    };
+
+    const formatShortDay = (dateKey) => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateKey || ''));
+      if (!m) return formatDisplayDate(dateKey);
+      const localDate = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      return localDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    };
+
+    const byDateMinor = {};
+    const allDates = [];
+
+    for (const d of financials.dailyTrend || []) {
+      if (!d?.date) continue;
+      byDateMinor[d.date] = (byDateMinor[d.date] || 0) + (d.amountMinor || 0);
+      allDates.push(d.date);
+    }
+
+    if (trip.startDate) allDates.push(String(trip.startDate).slice(0, 10));
+    if (trip.endDate) allDates.push(String(trip.endDate).slice(0, 10));
+
+    const validDateKeys = allDates.filter((k) => parseIsoDay(k)).sort();
+    if (validDateKeys.length === 0) return [];
+
+    const startUtc = parseIsoDay(validDateKeys[0]);
+    const endUtc = parseIsoDay(validDateKeys[validDateKeys.length - 1]);
+    const totalDays =
+      Math.round((endUtc.getTime() - startUtc.getTime()) / 86400000) + 1;
+
+    // Generate full calendar days when range is reasonable (<= 120 days)
+    const calendarKeys = [];
+    if (totalDays > 0 && totalDays <= 120) {
+      const cursor = new Date(startUtc.getTime());
+      while (cursor.getTime() <= endUtc.getTime()) {
+        calendarKeys.push(formatIsoDay(cursor));
+        cursor.setUTCDate(cursor.getUTCDate() + 1);
+      }
+    } else {
+      calendarKeys.push(...Array.from(new Set(validDateKeys)));
+    }
+
+    let runningMinor = 0;
+    return calendarKeys.map((dateKey) => {
+      const dayMinor = byDateMinor[dateKey] || 0;
+      runningMinor += dayMinor;
+      return {
+        date: dateKey,
+        shortLabel: formatShortDay(dateKey),
+        label: formatDisplayDate(dateKey),
+        amount: fromMinorUnits(dayMinor, trip.currency),
+        cumulative: fromMinorUnits(runningMinor, trip.currency),
+      };
+    });
+  }, [financials.dailyTrend, trip.startDate, trip.endDate, trip.currency]);
 
   const handleCopyWhatsApp = async () => {
     const lines = [
@@ -529,46 +587,41 @@ export default function AnalyticsTab({
 
               <div className="h-72 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
+                  <ComposedChart
                     data={dailyChartData}
                     margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
                   >
-                    <defs>
-                      <linearGradient id="dailySpendFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#1f9d84" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="#1f9d84" stopOpacity={0.02} />
-                      </linearGradient>
-                    </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64748b' }} />
+                    <XAxis dataKey="shortLabel" tick={{ fontSize: 11, fill: '#64748b' }} />
                     <YAxis tick={{ fontSize: 11, fill: '#64748b' }} />
                     <Tooltip
-                      formatter={(val, name) => [
-                        formatChartMoney(val),
-                        name === 'amount' ? 'Day Spend' : 'Cumulative',
-                      ]}
+                      labelFormatter={(_, payload) => payload?.[0]?.payload?.label || ''}
+                      formatter={(val, name) => [formatChartMoney(val), name]}
                       contentStyle={{
                         borderRadius: '12px',
                         border: '1px solid #e2e8f0',
                         fontSize: '12px',
                       }}
                     />
-                    <Area
-                      type="monotone"
+                    <Legend wrapperStyle={{ fontSize: '12px' }} />
+                    <Bar
                       dataKey="amount"
-                      stroke="#1f9d84"
-                      strokeWidth={2.5}
-                      fill="url(#dailySpendFill)"
+                      name="Daily Spend"
+                      fill="#1f9d84"
+                      radius={[6, 6, 0, 0]}
+                      maxBarSize={32}
                     />
-                    <Area
-                      type="monotone"
+                    <Line
+                      type="linear"
                       dataKey="cumulative"
+                      name="Cumulative Spend"
                       stroke="#0f172a"
-                      strokeWidth={1.5}
-                      strokeDasharray="4 4"
-                      fillOpacity={0}
+                      strokeWidth={2}
+                      strokeDasharray="5 4"
+                      dot={{ r: 3.5, fill: '#0f172a', strokeWidth: 0 }}
+                      activeDot={{ r: 5 }}
                     />
-                  </AreaChart>
+                  </ComposedChart>
                 </ResponsiveContainer>
               </div>
             </section>

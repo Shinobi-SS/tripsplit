@@ -855,7 +855,9 @@ export async function createDemoRajasthanTrip() {
     updatedAt: nowIso,
   });
 
-  // Demo Trip Notes & Reminders
+  // Demo Trip Notes & Reminders (timestamps anchored inside trip window)
+  const karanNoteAt = new Date(`${day2}T20:15:00`).toISOString();
+  const riyaNoteAt = new Date(`${day3}T18:30:00`).toISOString();
   const notesCol = collection(firestore, 'trips', tripRef.id, 'notes');
   batch.set(doc(notesCol), {
     text: 'Gave clothes to Jaipur hotel laundry — collect before 8:00 AM cab',
@@ -864,7 +866,7 @@ export async function createDemoRajasthanTrip() {
     isCompleted: false,
     completedBy: null,
     completedAt: null,
-    createdAt: '2026-01-01T00:01:10.000Z',
+    createdAt: karanNoteAt,
   });
   batch.set(doc(notesCol), {
     text: 'Confirm Pushkar–Udaipur bus seats and save e-tickets',
@@ -873,7 +875,7 @@ export async function createDemoRajasthanTrip() {
     isCompleted: true,
     completedBy: 'Riya',
     completedAt: nowIso,
-    createdAt: '2026-01-01T00:01:00.000Z',
+    createdAt: riyaNoteAt,
   });
 
   await batch.commit();
