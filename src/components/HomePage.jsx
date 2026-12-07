@@ -230,7 +230,7 @@ export default function HomePage({ onNavigateToTrip }) {
   return (
     <div className="topo-canvas min-h-screen">
       {/* Top Navbar */}
-      <header className="border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
+      <header className="border-b border-slate-200/80 bg-white/95">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm">
@@ -491,28 +491,28 @@ export default function HomePage({ onNavigateToTrip }) {
 
             {/* Feature Pills */}
             <div className="grid gap-3 sm:grid-cols-2 lg:col-span-5">
-              <div className="rounded-2xl border border-white/90 bg-white/95 p-4 shadow-sm backdrop-blur-sm">
+              <div className="rounded-2xl border border-white/90 bg-white/95 p-4 shadow-sm">
                 <MapPin className="mb-2 h-5 w-5 text-brand-600" />
                 <h3 className="text-sm font-semibold text-slate-900">Insert Stops Anywhere</h3>
                 <p className="mt-1 text-xs text-slate-600">
                   Add stops between any two legs with train, cab, bus, flight, bike, or walk modes.
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/90 bg-white/95 p-4 shadow-sm backdrop-blur-sm">
+              <div className="rounded-2xl border border-white/90 bg-white/95 p-4 shadow-sm">
                 <Users className="mb-2 h-5 w-5 text-sky-600" />
                 <h3 className="text-sm font-semibold text-slate-900">Late Joiner Logic</h3>
                 <p className="mt-1 text-xs text-slate-600">
                   Auto-includes only members active on the expense date, with Admin override.
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/90 bg-white/95 p-4 shadow-sm backdrop-blur-sm">
+              <div className="rounded-2xl border border-white/90 bg-white/95 p-4 shadow-sm">
                 <Wallet className="mb-2 h-5 w-5 text-amber-600" />
                 <h3 className="text-sm font-semibold text-slate-900">Zero Rounding Drift</h3>
                 <p className="mt-1 text-xs text-slate-600">
                   Exact integer cents/paise math &amp; greedy min-cash-flow settlement plans.
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/90 bg-white/95 p-4 shadow-sm backdrop-blur-sm">
+              <div className="rounded-2xl border border-white/90 bg-white/95 p-4 shadow-sm">
                 <Hash className="mb-2 h-5 w-5 text-violet-600" />
                 <h3 className="text-sm font-semibold text-slate-900">2-Tab Instant Testing</h3>
                 <p className="mt-1 text-xs text-slate-600">

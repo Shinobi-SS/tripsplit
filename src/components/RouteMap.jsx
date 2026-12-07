@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
@@ -45,7 +45,7 @@ function offsetSegmentLatLngs(map, latLngA, latLngB, laneIndex, totalLanes, spac
   return [q1, q2];
 }
 
-export default function RouteMap({
+function RouteMap({
   stops = [],
   members = [],
   selectedMemberId = null,
@@ -704,3 +704,5 @@ export default function RouteMap({
     </div>
   );
 }
+
+export default memo(RouteMap);

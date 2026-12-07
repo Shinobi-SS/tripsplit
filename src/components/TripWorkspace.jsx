@@ -353,7 +353,7 @@ export default function TripWorkspace({ tripId, onBackHome }) {
 
       {/* Desktop / Tablet Tab Bar */}
       <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
-        <nav className="mb-5 flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-sm shadow-amber-900/5 backdrop-blur-sm no-scrollbar">
+        <nav className="mb-5 flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-sm shadow-amber-900/5 no-scrollbar">
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
