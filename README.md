@@ -177,7 +177,7 @@ I built TripSplit through iterative prompting with Gemini and Antigravity, takin
 *Member roster tracking exact join/leave timestamps, Demo Mode role switching, and optional 4-digit profile PIN controls.*
 
 ### 8. Shared Trip Notes & Reminders
-![Shared Trip Notes & Reminders](./screenshots/08-trip-notes.png)
+![Shared Trip Notes & Reminders](./screenshots/08-trip-notes.jpg)
 *Real-time Trip Notes tab separating active/pinned reminders from completed items with `Completed by <Name>` attribution and Reopen controls.*
 
 ### 9. Right-Aligned Undo Control
