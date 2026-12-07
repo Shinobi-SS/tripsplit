@@ -19,12 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { CURRENCIES, TRAVEL_MODES } from '../utils/constants.js';
-import { isFirebaseConfigured } from '../lib/firebase.js';
-import {
-  createDemoRajasthanTrip,
-  createTrip,
-  findTripByJoinCode,
-} from '../services/tripService.js';
+import { isFirebaseConfigured } from '../lib/firebaseConfig.js';
 import {
   getOffsetDateKey,
   getRecentTrips,
@@ -75,6 +70,7 @@ export default function HomePage({ onNavigateToTrip }) {
     }
     setLaunchingDemo(true);
     try {
+      const { createDemoRajasthanTrip } = await import('../services/tripService.js');
       const result = await createDemoRajasthanTrip();
       setTabMemberId(result.tripId, result.memberId);
       saveRecentTrip(result.tripSummary);
@@ -161,6 +157,7 @@ export default function HomePage({ onNavigateToTrip }) {
 
     setCreating(true);
     try {
+      const { createTrip } = await import('../services/tripService.js');
       const result = await createTrip({
         name,
         origin: parsedOrigin,
@@ -210,6 +207,7 @@ export default function HomePage({ onNavigateToTrip }) {
 
     setJoining(true);
     try {
+      const { findTripByJoinCode } = await import('../services/tripService.js');
       const trip = await findTripByJoinCode(cleaned);
       if (!trip) {
         setJoinError(`No trip found with code "${cleaned}". Double-check and try again.`);

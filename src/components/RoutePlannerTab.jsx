@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -34,10 +34,11 @@ import {
   formatDisplayDateTime,
   toDateTimeLocalValue,
 } from '../utils/session.js';
-import RouteMap from './RouteMap.jsx';
 import TripJourneyLog from './TripJourneyLog.jsx';
 import EditJourneysModal from './EditJourneysModal.jsx';
 import { buildTravelerProfiles } from '../utils/journey.js';
+
+const RouteMap = lazy(() => import('./RouteMap.jsx'));
 
 const MODE_ICON = {
   'car/cab': Car,
@@ -430,12 +431,20 @@ export default function RoutePlannerTab({
       {/* Split-Panel: Interactive Map (~60%) + Trip Journey Log (~40%) */}
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <RouteMap
-            stops={stops}
-            members={members}
-            selectedMemberId={selectedMemberId}
-            onSelectMember={setSelectedMemberId}
-          />
+          <Suspense
+            fallback={
+              <div className="flex h-80 items-center justify-center rounded-2xl border border-slate-200 border-t-4 border-t-teal-500 bg-white/95 text-xs font-semibold text-slate-500 shadow-sm sm:h-[420px]">
+                Loading interactive map...
+              </div>
+            }
+          >
+            <RouteMap
+              stops={stops}
+              members={members}
+              selectedMemberId={selectedMemberId}
+              onSelectMember={setSelectedMemberId}
+            />
+          </Suspense>
         </div>
         <div className="lg:col-span-5">
           <TripJourneyLog

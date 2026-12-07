@@ -1,11 +1,26 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import HomePage from './components/HomePage.jsx';
-import TripWorkspace from './components/TripWorkspace.jsx';
+
+const TripWorkspace = lazy(() => import('./components/TripWorkspace.jsx'));
 
 function readTripIdFromUrl() {
   if (typeof window === 'undefined') return null;
   const params = new URLSearchParams(window.location.search);
   return params.get('trip') || null;
+}
+
+function WorkspaceFallback() {
+  return (
+    <div className="topo-canvas flex min-h-screen flex-col items-center justify-center px-4 text-center">
+      <div className="h-9 w-9 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
+      <p className="mt-3 text-sm font-semibold text-slate-700">
+        Loading TripSplit workspace...
+      </p>
+      <p className="mt-1 text-xs text-slate-500">
+        Connecting live trip data &amp; tools
+      </p>
+    </div>
+  );
 }
 
 export default function App() {
@@ -32,10 +47,12 @@ export default function App() {
 
   if (tripId) {
     return (
-      <TripWorkspace
-        tripId={tripId}
-        onBackHome={() => navigateToTrip(null)}
-      />
+      <Suspense fallback={<WorkspaceFallback />}>
+        <TripWorkspace
+          tripId={tripId}
+          onBackHome={() => navigateToTrip(null)}
+        />
+      </Suspense>
     );
   }
 

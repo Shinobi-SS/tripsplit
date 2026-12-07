@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   BarChart3,
@@ -20,14 +20,24 @@ import {
 } from '../utils/session.js';
 import TripHeader from './TripHeader.jsx';
 import JoinTripScreen from './JoinTripScreen.jsx';
-import RoutePlannerTab from './RoutePlannerTab.jsx';
-import ExpensesTab from './ExpensesTab.jsx';
-import MembersTab from './MembersTab.jsx';
-import AnalyticsTab from './AnalyticsTab.jsx';
 import FirebaseSetupBanner from './FirebaseSetupBanner.jsx';
 import UndoToast from './UndoToast.jsx';
 import PinPromptModal from './PinPromptModal.jsx';
 import { isFirebaseConfigured } from '../lib/firebase.js';
+
+const ExpensesTab = lazy(() => import('./ExpensesTab.jsx'));
+const RoutePlannerTab = lazy(() => import('./RoutePlannerTab.jsx'));
+const AnalyticsTab = lazy(() => import('./AnalyticsTab.jsx'));
+const MembersTab = lazy(() => import('./MembersTab.jsx'));
+
+function TabLoadingFallback() {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-3xl border border-slate-200 bg-white/95 p-10 text-center shadow-sm shadow-amber-900/5">
+      <Loader2 className="h-6 w-6 animate-spin text-brand-600" />
+      <p className="mt-2.5 text-xs font-semibold text-slate-600">Loading view...</p>
+    </div>
+  );
+}
 
 const MAX_UNDO_HISTORY = 15;
 
@@ -376,50 +386,52 @@ export default function TripWorkspace({ tripId, onBackHome }) {
         </nav>
 
         {/* Active Tab Content */}
-        {activeTab === 'expenses' && (
-          <ExpensesTab
-            trip={trip}
-            members={members}
-            currentMember={currentMember}
-            financials={financials}
-            rawExpenses={expenses}
-            onRecordAction={recordUndoableAction}
-          />
-        )}
+        <Suspense fallback={<TabLoadingFallback />}>
+          {activeTab === 'expenses' && (
+            <ExpensesTab
+              trip={trip}
+              members={members}
+              currentMember={currentMember}
+              financials={financials}
+              rawExpenses={expenses}
+              onRecordAction={recordUndoableAction}
+            />
+          )}
 
-        {activeTab === 'route' && (
-          <RoutePlannerTab
-            trip={trip}
-            stops={stops}
-            members={members}
-            expenses={expenses}
-            settlementRecords={settlementRecords}
-            onRecordAction={recordUndoableAction}
-          />
-        )}
+          {activeTab === 'route' && (
+            <RoutePlannerTab
+              trip={trip}
+              stops={stops}
+              members={members}
+              expenses={expenses}
+              settlementRecords={settlementRecords}
+              onRecordAction={recordUndoableAction}
+            />
+          )}
 
-        {activeTab === 'analytics' && (
-          <AnalyticsTab
-            trip={trip}
-            members={members}
-            currentMember={currentMember}
-            financials={financials}
-            settlementRecords={settlementRecords}
-            onToggleTripStatus={handleToggleTripStatus}
-            togglingStatus={togglingStatus}
-            onRecordAction={recordUndoableAction}
-          />
-        )}
+          {activeTab === 'analytics' && (
+            <AnalyticsTab
+              trip={trip}
+              members={members}
+              currentMember={currentMember}
+              financials={financials}
+              settlementRecords={settlementRecords}
+              onToggleTripStatus={handleToggleTripStatus}
+              togglingStatus={togglingStatus}
+              onRecordAction={recordUndoableAction}
+            />
+          )}
 
-        {activeTab === 'members' && (
-          <MembersTab
-            trip={trip}
-            members={members}
-            currentMember={currentMember}
-            financials={financials}
-            onRecordAction={recordUndoableAction}
-          />
-        )}
+          {activeTab === 'members' && (
+            <MembersTab
+              trip={trip}
+              members={members}
+              currentMember={currentMember}
+              financials={financials}
+              onRecordAction={recordUndoableAction}
+            />
+          )}
+        </Suspense>
       </div>
 
       <UndoToast

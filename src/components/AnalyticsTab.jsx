@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import {
   Area,
   AreaChart,
@@ -35,7 +35,8 @@ import {
 import { formatDisplayDate } from '../utils/session.js';
 import { downloadExpensesCsv } from '../utils/exportCsv.js';
 import { setSettlementStatus } from '../services/tripService.js';
-import UpiPaymentModal from './UpiPaymentModal.jsx';
+
+const UpiPaymentModal = lazy(() => import('./UpiPaymentModal.jsx'));
 
 export default function AnalyticsTab({
   trip,
@@ -423,25 +424,27 @@ export default function AnalyticsTab({
       </section>
 
       {upiModalTx && (
-        <UpiPaymentModal
-          trip={trip}
-          transaction={upiModalTx}
-          fromMember={memberLookup[upiModalTx.from]}
-          toMember={memberLookup[upiModalTx.to]}
-          isSettled={isTransactionSettled(upiModalTx)}
-          canConfirmSettlement={
-            currentMember?.role === 'admin' || currentMember?.id === upiModalTx.to
-          }
-          confirmedByName={(() => {
-            const rec = settlementRecordMap[`${upiModalTx.from}__${upiModalTx.to}`];
-            if (!rec?.settled || rec?.amountMinor !== upiModalTx.amountMinor || !rec?.settledBy) {
-              return null;
+        <Suspense fallback={null}>
+          <UpiPaymentModal
+            trip={trip}
+            transaction={upiModalTx}
+            fromMember={memberLookup[upiModalTx.from]}
+            toMember={memberLookup[upiModalTx.to]}
+            isSettled={isTransactionSettled(upiModalTx)}
+            canConfirmSettlement={
+              currentMember?.role === 'admin' || currentMember?.id === upiModalTx.to
             }
-            return memberLookup[rec.settledBy]?.name || rec.settledBy;
-          })()}
-          onToggleSettled={handleToggleSettled}
-          onClose={() => setUpiModalTx(null)}
-        />
+            confirmedByName={(() => {
+              const rec = settlementRecordMap[`${upiModalTx.from}__${upiModalTx.to}`];
+              if (!rec?.settled || rec?.amountMinor !== upiModalTx.amountMinor || !rec?.settledBy) {
+                return null;
+              }
+              return memberLookup[rec.settledBy]?.name || rec.settledBy;
+            })()}
+            onToggleSettled={handleToggleSettled}
+            onClose={() => setUpiModalTx(null)}
+          />
+        </Suspense>
       )}
 
       {/* Charts Grid */}

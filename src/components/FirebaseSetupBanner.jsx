@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Check, Copy, Terminal } from 'lucide-react';
-import { missingFirebaseEnvKeys, firebaseInitError } from '../lib/firebase.js';
+import { missingFirebaseEnvKeys } from '../lib/firebaseConfig.js';
 
 export default function FirebaseSetupBanner() {
   const [copied, setCopied] = useState(false);
 
-  if (missingFirebaseEnvKeys.length === 0 && !firebaseInitError) {
+  if (missingFirebaseEnvKeys.length === 0) {
     return null;
   }
 
@@ -44,17 +44,12 @@ VITE_FIREBASE_APP_ID=your_app_id`;
           </div>
 
           <p className="text-xs leading-relaxed text-amber-900 sm:text-sm">
-            {firebaseInitError
-              ? firebaseInitError
-              : 'TripSplit reads your Firebase config from Vite environment variables so secrets stay out of source control. Add your Firebase Web App credentials to '}
-            {!firebaseInitError && (
-              <>
-                <code className="rounded bg-amber-200/60 px-1.5 py-0.5 font-mono text-xs">
-                  .env.local
-                </code>{' '}
-                and restart the dev server.
-              </>
-            )}
+            TripSplit reads your Firebase config from Vite environment variables so secrets stay
+            out of source control. Add your Firebase Web App credentials to{' '}
+            <code className="rounded bg-amber-200/60 px-1.5 py-0.5 font-mono text-xs">
+              .env.local
+            </code>{' '}
+            and restart the dev server.
           </p>
 
           {missingFirebaseEnvKeys.length > 0 && (
