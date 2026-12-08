@@ -32,6 +32,7 @@ TripSplit lets travel groups plan multi-stop itineraries together, handle late j
 - **Firestore-Synced "Mark as Settled" Toggle**: Each minimized transfer row can be toggled between Pending and `Settled ✓` in real time across all connected tabs (with Undo support).
 - **Shared Trip Notes & Reminders (with real-time completion tracking)**: Dedicated **Trip Notes** tab synced via Firestore `onSnapshot` (`trips/{tripId}/notes`) where any member can post, pin, delete, mark reminders completed (recording `Completed by <Name>`), or reopen them, with pending note counts shown on the tab badge and Undo support.
 - **Export Expenses (CSV)**: Downloads an RFC-4180 CSV spreadsheet of all trip expenses, categories, payers, and exact per-member shares.
+- **Safe Member Exit & Removal:** Trip Admins can permanently remove accidentally added members who have zero expense history (`₹0` paid/shared), while members can exit on their own via **Leave Trip**—automatically falling back to a timestamped `Left` (`leftAt`) status whenever financial history exists so past splits stay accurate.
 
 ---
 
