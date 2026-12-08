@@ -160,7 +160,6 @@ export function buildJourneyLog({
   stops.forEach((stop, stopIdx) => {
     const stopDate = stop.arrivalAt || stop.departureAt || trip?.startDate;
     const stopDateKey = toDateKey(stopDate) || toDateKey(trip?.startDate) || '0000-00-00';
-    const dayLabel = getDayLabel(stopDate, stopIdx + 1);
 
     // Members joining at this stop
     const joiningHere = profiles.filter((p) => p.joinIndex === stopIdx);

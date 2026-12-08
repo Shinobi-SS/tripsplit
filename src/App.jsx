@@ -49,6 +49,7 @@ export default function App() {
     return (
       <Suspense fallback={<WorkspaceFallback />}>
         <TripWorkspace
+          key={tripId}
           tripId={tripId}
           onBackHome={() => navigateToTrip(null)}
         />

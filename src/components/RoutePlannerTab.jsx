@@ -89,14 +89,18 @@ function StopModal({ mode, initialStop, onClose, onSave, saving }) {
       setError('Departure date/time cannot be before arrival date/time.');
       return;
     }
-    await onSave({
-      name: name.trim(),
-      arrivalAt,
-      departureAt,
-      duration: duration.trim() || computeDurationString(arrivalAt, departureAt) || '',
-      notes: notes.trim(),
-      travelModeToNext,
-    });
+    try {
+      await onSave({
+        name: name.trim(),
+        arrivalAt,
+        departureAt,
+        duration: duration.trim() || computeDurationString(arrivalAt, departureAt) || '',
+        notes: notes.trim(),
+        travelModeToNext,
+      });
+    } catch (err) {
+      setError(err?.message || 'Could not save stop.');
+    }
   };
 
   return (
@@ -293,7 +297,9 @@ export default function RoutePlannerTab({
       }
       setModalState(null);
     } catch (err) {
+      console.error('Failed to save route stop:', err);
       setActionError(err?.message || 'Could not save stop.');
+      throw err;
     } finally {
       setSaving(false);
     }

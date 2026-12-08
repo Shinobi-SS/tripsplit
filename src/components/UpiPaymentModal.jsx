@@ -28,12 +28,8 @@ export default function UpiPaymentModal({
   const [savingUpi, setSavingUpi] = useState(false);
   const [upiSaved, setUpiSaved] = useState(false);
   const [upiError, setUpiError] = useState('');
-  const [qrDataUrl, setQrDataUrl] = useState('');
+  const [qrResult, setQrResult] = useState({ uri: '', dataUrl: '' });
   const [copiedUri, setCopiedUri] = useState(false);
-
-  useEffect(() => {
-    setUpiInput(toMember?.upiId || '');
-  }, [toMember?.id, toMember?.upiId]);
 
   const amountMajor = useMemo(
     () => fromMinorUnits(transaction.amountMinor, 'INR').toFixed(2),
@@ -58,7 +54,6 @@ export default function UpiPaymentModal({
   useEffect(() => {
     let cancelled = false;
     if (!upiUri) {
-      setQrDataUrl('');
       return undefined;
     }
 
@@ -68,16 +63,18 @@ export default function UpiPaymentModal({
       color: { dark: '#0f172a', light: '#ffffff' },
     })
       .then((url) => {
-        if (!cancelled) setQrDataUrl(url);
+        if (!cancelled) setQrResult({ uri: upiUri, dataUrl: url });
       })
       .catch(() => {
-        if (!cancelled) setQrDataUrl('');
+        if (!cancelled) setQrResult({ uri: upiUri, dataUrl: '' });
       });
 
     return () => {
       cancelled = true;
     };
   }, [upiUri]);
+
+  const qrDataUrl = upiUri && qrResult.uri === upiUri ? qrResult.dataUrl : '';
 
   const handleSaveUpi = async (e) => {
     e.preventDefault();

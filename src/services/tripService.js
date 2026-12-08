@@ -28,6 +28,12 @@ function ensureDb() {
   return db;
 }
 
+/**
+ * Generate a random human-friendly trip join code excluding ambiguous characters.
+ *
+ * @param {number} [length=6] - Number of characters in the join code.
+ * @returns {string} Generated uppercase join code.
+ */
 export function generateJoinCode(length = 6) {
   let code = '';
   for (let i = 0; i < length; i += 1) {
@@ -56,6 +62,9 @@ function diffDaysBetweenKeys(startKey, endKey) {
 
 /**
  * Create a new trip with initial Admin member and all ordered Route Stops atomically.
+ *
+ * @param {object} params - Trip creation parameters.
+ * @returns {Promise<{ tripId: string, memberId: string, joinCode: string, origin: string, destination: string }>} Created trip identifiers.
  */
 export async function createTrip({
   name,
@@ -192,6 +201,9 @@ export async function createTrip({
 
 /**
  * Look up a trip by its 6-character join code.
+ *
+ * @param {string} rawCode - User-entered join code.
+ * @returns {Promise<object|null>} Matching trip document or null.
  */
 export async function findTripByJoinCode(rawCode) {
   const firestore = ensureDb();
@@ -212,6 +224,9 @@ export async function findTripByJoinCode(rawCode) {
 
 /**
  * Fetch a single trip document once.
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @returns {Promise<object|null>} Trip document or null if not found.
  */
 export async function getTripById(tripId) {
   const firestore = ensureDb();
@@ -222,6 +237,10 @@ export async function getTripById(tripId) {
 
 /**
  * Add a new member to a trip (records exact joinedAt timestamp).
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @param {{ name: string, role?: string, joinedAt?: string, pin?: string }} memberInput - New member profile fields.
+ * @returns {Promise<string>} Created member document ID.
  */
 export async function joinTripAsNewMember(tripId, { name, role = 'member', joinedAt, pin = '' }) {
   const firestore = ensureDb();
@@ -239,7 +258,12 @@ export async function joinTripAsNewMember(tripId, { name, role = 'member', joine
 }
 
 /**
- * Mark a member as Left/Inactive with an exact leftAt timestamp, or update dates/role.
+ * Mark a member as Left/Inactive with an exact leftAt timestamp.
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @param {string} memberId - Member document ID.
+ * @param {string} [leftAtValue] - ISO or datetime-local departure timestamp.
+ * @returns {Promise<void>}
  */
 export async function markMemberLeft(tripId, memberId, leftAtValue) {
   const firestore = ensureDb();
@@ -249,6 +273,13 @@ export async function markMemberLeft(tripId, memberId, leftAtValue) {
   });
 }
 
+/**
+ * Reactivate a previously departed member and clear their leftAt timestamp.
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @param {string} memberId - Member document ID.
+ * @returns {Promise<void>}
+ */
 export async function reactivateMember(tripId, memberId) {
   const firestore = ensureDb();
   await updateDoc(doc(firestore, 'trips', tripId, 'members', memberId), {
@@ -257,6 +288,14 @@ export async function reactivateMember(tripId, memberId) {
   });
 }
 
+/**
+ * Update specific fields on a trip member document.
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @param {string} memberId - Member document ID.
+ * @param {object} updates - Partial member field updates.
+ * @returns {Promise<void>}
+ */
 export async function updateMemberDetails(tripId, memberId, updates) {
   const firestore = ensureDb();
   await updateDoc(doc(firestore, 'trips', tripId, 'members', memberId), updates);
@@ -265,6 +304,10 @@ export async function updateMemberDetails(tripId, memberId, updates) {
 /**
  * Atomically update journey fields (`homeCity`, `joinStopId`, `leaveStopId`, `inboundMode`, `outboundMode`)
  * across one or more members without overwriting unrelated member, stop, or expense fields.
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @param {Array<{ memberId: string, data: object }>} [journeyUpdates=[]] - Member journey updates.
+ * @returns {Promise<void>}
  */
 export async function updateMemberJourneysBatch(tripId, journeyUpdates = []) {
   const firestore = ensureDb();
@@ -277,6 +320,10 @@ export async function updateMemberJourneysBatch(tripId, journeyUpdates = []) {
 
 /**
  * Close or reopen a trip.
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @param {'active'|'closed'} status - Next lifecycle status.
+ * @returns {Promise<void>}
  */
 export async function setTripStatus(tripId, status) {
   const firestore = ensureDb();
@@ -289,6 +336,12 @@ export async function setTripStatus(tripId, status) {
 /**
  * Insert a new stop directly between two existing stops (or at start/end),
  * reindexing stop `order` values atomically via writeBatch to avoid concurrent collisions.
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @param {Array<object>} currentOrderedStops - Existing ordered stops.
+ * @param {number} insertIndex - Target index for the new stop.
+ * @param {object} stopPayload - New stop details.
+ * @returns {Promise<string>} Created stop document ID.
  */
 export async function insertStopAt(tripId, currentOrderedStops, insertIndex, stopPayload) {
   const firestore = ensureDb();
@@ -327,6 +380,11 @@ export async function insertStopAt(tripId, currentOrderedStops, insertIndex, sto
 
 /**
  * Update a stop's details atomically.
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @param {string} stopId - Stop document ID.
+ * @param {object} updates - Partial stop field updates.
+ * @returns {Promise<void>}
  */
 export async function updateStop(tripId, stopId, updates) {
   const firestore = ensureDb();
@@ -335,6 +393,11 @@ export async function updateStop(tripId, stopId, updates) {
 
 /**
  * Update the travel mode for the leg leaving `stopId` toward the next stop.
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @param {string} stopId - Stop document ID.
+ * @param {string} travelModeToNext - Travel mode identifier.
+ * @returns {Promise<void>}
  */
 export async function updateLegTravelMode(tripId, stopId, travelModeToNext) {
   const firestore = ensureDb();
@@ -345,6 +408,11 @@ export async function updateLegTravelMode(tripId, stopId, travelModeToNext) {
 
 /**
  * Delete a stop and compact remaining stop orders cleanly in a batch.
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @param {Array<object>} currentOrderedStops - Current ordered stops.
+ * @param {string} stopId - Stop document ID to delete.
+ * @returns {Promise<void>}
  */
 export async function deleteStop(tripId, currentOrderedStops, stopId) {
   const firestore = ensureDb();
@@ -363,6 +431,12 @@ export async function deleteStop(tripId, currentOrderedStops, stopId) {
 
 /**
  * Reorder a stop from `fromIndex` to `toIndex` using an atomic batch update.
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @param {Array<object>} currentOrderedStops - Current ordered stops.
+ * @param {number} fromIndex - Original stop index.
+ * @param {number} toIndex - Target stop index.
+ * @returns {Promise<void>}
  */
 export async function reorderStops(tripId, currentOrderedStops, fromIndex, toIndex) {
   if (
@@ -391,7 +465,11 @@ export async function reorderStops(tripId, currentOrderedStops, fromIndex, toInd
 }
 
 /**
- * Add or update an expense in the trip's expenses subcollection.
+ * Add a new expense to the trip's expenses subcollection.
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @param {object} expenseData - Expense fields.
+ * @returns {Promise<string>} Created expense document ID.
  */
 export async function addExpense(tripId, expenseData) {
   const firestore = ensureDb();
@@ -404,6 +482,14 @@ export async function addExpense(tripId, expenseData) {
   return docRef.id;
 }
 
+/**
+ * Update an existing expense document.
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @param {string} expenseId - Expense document ID.
+ * @param {object} expenseData - Updated expense fields.
+ * @returns {Promise<void>}
+ */
 export async function updateExpense(tripId, expenseId, expenseData) {
   const firestore = ensureDb();
   await updateDoc(doc(firestore, 'trips', tripId, 'expenses', expenseId), {
@@ -412,6 +498,13 @@ export async function updateExpense(tripId, expenseId, expenseData) {
   });
 }
 
+/**
+ * Delete an expense document from Firestore.
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @param {string} expenseId - Expense document ID.
+ * @returns {Promise<void>}
+ */
 export async function deleteExpense(tripId, expenseId) {
   const firestore = ensureDb();
   await deleteDoc(doc(firestore, 'trips', tripId, 'expenses', expenseId));
@@ -501,6 +594,12 @@ export async function restoreDeletedStopAndOrders(
 /**
  * Persist a settlement row's settled/pending state to Firestore subcollection `settlements`.
  * Uses deterministic key `${from}__${to}` so concurrent toggles on different transfers never collide.
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @param {{ from: string, to: string, amountMinor: number }} tx - Settlement transfer object.
+ * @param {boolean} isSettled - Whether the transfer is confirmed settled.
+ * @param {object|string|null} actor - Member or name confirming the settlement.
+ * @returns {Promise<void>}
  */
 export async function setSettlementStatus(tripId, tx, isSettled, actor) {
   const firestore = ensureDb();
@@ -520,7 +619,11 @@ export async function setSettlementStatus(tripId, tx, isSettled, actor) {
 }
 
 /**
- * Shared Trip Notes & Reminders CRUD (`trips/{tripId}/notes`).
+ * Create a new trip note in `trips/{tripId}/notes`.
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @param {{ text: string, authorName?: string, isPinned?: boolean }} noteInput - Note fields.
+ * @returns {Promise<string>} Created note document ID.
  */
 export async function addTripNote(tripId, { text, authorName, isPinned = false }) {
   const firestore = ensureDb();
@@ -554,6 +657,10 @@ export async function restoreTripNote(tripId, noteId, noteData) {
 
 /**
  * Subscribe to real-time updates for a trip and its members, stops, expenses, settlements, and notes subcollections.
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @param {object} callbacks - Listener callbacks (`onTrip`, `onMembers`, `onStops`, `onExpenses`, `onSettlements`, `onNotes`, `onError`).
+ * @returns {() => void} Unsubscribe cleanup function.
  */
 export function subscribeToTripWorkspace(tripId, callbacks) {
   const firestore = ensureDb();
@@ -625,13 +732,9 @@ export function subscribeToTripWorkspace(tripId, callbacks) {
 
 /**
  * One-Click Demo Trip (Rajasthan):
- * Writes a fresh 6-day Rajasthan trip to Firestore with:
- * - Aman (Admin, Day 1), Riya (Day 1), Karan (Day 1), Neha (joins Day 4)
- * - Stops: Delhi -> Jaipur (train) -> Ajmer (car/cab) -> Pushkar (bus) -> Udaipur (train)
- * - Expenses:
- *   1. Fixed Jaipur Hotel ₹9,000 by Aman (Day 1, upfront, split among 3 Day-1 members)
- *   2. Day 2 Dinner ₹2,400 by Riya (Day 2, split among 3)
- *   3. Day 4 Scooter ₹1,200 by Karan (Day 4, split among 4 including Neha)
+ * Writes a fresh 6-day Rajasthan trip to Firestore with Aman, Riya, Karan, and Day-4 joiner Neha.
+ *
+ * @returns {Promise<{ tripId: string, memberId: string, joinCode: string, tripSummary: object }>} Seeded demo trip metadata.
  */
 export async function createDemoRajasthanTrip() {
   const firestore = ensureDb();

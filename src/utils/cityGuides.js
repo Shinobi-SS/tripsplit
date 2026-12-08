@@ -257,6 +257,9 @@ CITY_GUIDES.bangalore = CITY_GUIDES.bengaluru;
 /**
  * Resolve curated guide for a stop name, or return a helpful general checklist
  * fallback for custom stop names.
+ *
+ * @param {string} [stopName=''] - Stop or city name.
+ * @returns {{ city: string, mustVisit: string[], localFood: string[], travelTip: string, isGeneralFallback: boolean }} Curated guide or fallback checklist.
  */
 export function getCityGuide(stopName = '') {
   const raw = String(stopName || '').trim();

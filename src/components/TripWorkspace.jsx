@@ -58,7 +58,7 @@ export default function TripWorkspace({ tripId, onBackHome }) {
   const [expenses, setExpenses] = useState([]);
   const [settlementRecords, setSettlementRecords] = useState([]);
   const [notes, setNotes] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(tripId && isFirebaseConfigured));
   const [loadError, setLoadError] = useState('');
   const [activeTab, setActiveTab] = useState('expenses');
   const [activeMemberId, setActiveMemberId] = useState(() =>
@@ -90,19 +90,9 @@ export default function TripWorkspace({ tripId, onBackHome }) {
   }, []);
 
   useEffect(() => {
-    setActiveMemberId(getTabMemberId(tripId));
-    setUndoStack([]);
-    setToast(null);
-  }, [tripId]);
-
-  useEffect(() => {
     if (!tripId || !isFirebaseConfigured) {
-      setLoading(false);
       return undefined;
     }
-
-    setLoading(true);
-    setLoadError('');
 
     let gotTrip = false;
     const unsubscribe = subscribeToTripWorkspace(tripId, {

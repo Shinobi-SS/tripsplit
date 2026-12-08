@@ -484,6 +484,7 @@ export default function AnalyticsTab({
       {upiModalTx && (
         <Suspense fallback={null}>
           <UpiPaymentModal
+            key={`${upiModalTx.from}__${upiModalTx.to}`}
             trip={trip}
             transaction={upiModalTx}
             fromMember={memberLookup[upiModalTx.from]}

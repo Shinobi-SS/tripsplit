@@ -50,15 +50,6 @@ export function saveCachedMemberPin(tripId, memberId, pin) {
   }
 }
 
-export function getCachedMemberPin(tripId, memberId) {
-  if (!tripId || !memberId) return '';
-  try {
-    return localStorage.getItem(`tripsplit:pin:${tripId}:${memberId}`) || '';
-  } catch {
-    return '';
-  }
-}
-
 export function getRecentTrips() {
   try {
     const raw = localStorage.getItem(RECENT_TRIPS_KEY);

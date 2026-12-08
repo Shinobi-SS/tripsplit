@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   BedDouble,
   Calendar,
@@ -87,10 +87,9 @@ function ExpenseFormModal({
   });
   const [notes, setNotes] = useState(initialExpense?.notes || '');
 
-  const [selectedMemberIds, setSelectedMemberIds] = useState(() => {
-    if (initialExpense?.splitAmong?.length) return initialExpense.splitAmong;
-    return getDefaultEligibleMemberIds(members, defaultDate);
-  });
+  const [customSelectedIds, setCustomSelectedIds] = useState(
+    () => initialExpense?.splitAmong || []
+  );
 
   // Map of memberId -> string input for exact mode
   const [exactInputs, setExactInputs] = useState(() => {
@@ -106,12 +105,14 @@ function ExpenseFormModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  // Auto-update eligible members when expense date changes unless the user customized the split
-  useEffect(() => {
-    if (!hasCustomSelection) {
-      setSelectedMemberIds(getDefaultEligibleMemberIds(members, date));
-    }
-  }, [date, members, hasCustomSelection]);
+  // Derive eligible members from expense date unless the user customized the split
+  const selectedMemberIds = useMemo(
+    () =>
+      hasCustomSelection
+        ? customSelectedIds
+        : getDefaultEligibleMemberIds(members, date),
+    [hasCustomSelection, customSelectedIds, members, date]
+  );
 
   const memberLookup = useMemo(
     () => Object.fromEntries(members.map((m) => [m.id, m])),
@@ -159,17 +160,20 @@ function ExpenseFormModal({
     // active members on the expense date are always toggleable by everyone.
     if (!eligibleByDate && !isAdmin) return;
 
+    const currentIds = hasCustomSelection
+      ? customSelectedIds
+      : getDefaultEligibleMemberIds(members, date);
     setHasCustomSelection(true);
-    setSelectedMemberIds((prev) =>
-      prev.includes(member.id)
-        ? prev.filter((id) => id !== member.id)
-        : [...prev, member.id]
+    setCustomSelectedIds(
+      currentIds.includes(member.id)
+        ? currentIds.filter((id) => id !== member.id)
+        : [...currentIds, member.id]
     );
   };
 
   const resetToDateRule = () => {
     setHasCustomSelection(false);
-    setSelectedMemberIds(getDefaultEligibleMemberIds(members, date));
+    setCustomSelectedIds([]);
   };
 
   const handleFillEqualIntoExact = () => {

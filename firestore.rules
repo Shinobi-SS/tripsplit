@@ -1,0 +1,85 @@
+rules_version = '2';
+
+// TripSplit Firestore Security Rules
+// - Requires an authenticated Firebase session (`request.auth != null`, e.g., Anonymous Auth)
+//   for reading and writing trip workspaces.
+// - Enforces basic structural and type validation on trips and subcollections.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    match /trips/{tripId} {
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && isNonEmptyString(request.resource.data.name, 120)
+        && isNonEmptyString(request.resource.data.origin, 100)
+        && isNonEmptyString(request.resource.data.destination, 100)
+        && isNonEmptyString(request.resource.data.joinCode, 10)
+        && request.resource.data.status in ['active', 'closed'];
+
+      allow update: if isSignedIn()
+        && isNonEmptyString(request.resource.data.name, 120)
+        && request.resource.data.status in ['active', 'closed'];
+
+      allow delete: if false;
+
+      // Members roster (`trips/{tripId}/members/{memberId}`)
+      match /members/{memberId} {
+        allow read: if isSignedIn();
+        allow create, update: if isSignedIn()
+          && isNonEmptyString(request.resource.data.name, 80)
+          && request.resource.data.role in ['admin', 'member'];
+        allow delete: if isSignedIn();
+      }
+
+      // Multi-stop route itinerary (`trips/{tripId}/stops/{stopId}`)
+      match /stops/{stopId} {
+        allow read: if isSignedIn();
+        allow create, update: if isSignedIn()
+          && isNonEmptyString(request.resource.data.name, 100)
+          && request.resource.data.order is number;
+        allow delete: if isSignedIn();
+      }
+
+      // Trip expenses (`trips/{tripId}/expenses/{expenseId}`)
+      match /expenses/{expenseId} {
+        allow read: if isSignedIn();
+        allow create, update: if isSignedIn()
+          && isNonEmptyString(request.resource.data.title, 140)
+          && request.resource.data.amountMinor is int
+          && request.resource.data.amountMinor > 0
+          && isNonEmptyString(request.resource.data.paidBy, 128);
+        allow delete: if isSignedIn();
+      }
+
+      // Minimized settlement confirmation toggles (`trips/{tripId}/settlements/{settlementId}`)
+      match /settlements/{settlementId} {
+        allow read: if isSignedIn();
+        allow create, update: if isSignedIn()
+          && isNonEmptyString(request.resource.data.from, 128)
+          && isNonEmptyString(request.resource.data.to, 128)
+          && request.resource.data.amountMinor is int
+          && request.resource.data.amountMinor >= 0
+          && request.resource.data.settled is bool;
+        allow delete: if isSignedIn();
+      }
+
+      // Shared trip notes & reminders (`trips/{tripId}/notes/{noteId}`)
+      match /notes/{noteId} {
+        allow read: if isSignedIn();
+        allow create, update: if isSignedIn()
+          && isNonEmptyString(request.resource.data.text, 500)
+          && request.resource.data.isCompleted is bool;
+        allow delete: if isSignedIn();
+      }
+    }
+  }
+}

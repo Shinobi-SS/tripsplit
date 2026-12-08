@@ -54,14 +54,18 @@ function EditMemberModal({ member, onClose, onSave, saving }) {
       setError('Profile PIN must be exactly 4 digits (or leave blank).');
       return;
     }
-    await onSave({
-      joinedAt,
-      leftAt: leftAt || null,
-      isActive: !leftAt,
-      role,
-      upiId: trimmedUpi,
-      pin: trimmedPin,
-    });
+    try {
+      await onSave({
+        joinedAt,
+        leftAt: leftAt || null,
+        isActive: !leftAt,
+        role,
+        upiId: trimmedUpi,
+        pin: trimmedPin,
+      });
+    } catch (err) {
+      setError(err?.message || 'Failed to update member.');
+    }
   };
 
   return (
@@ -312,7 +316,9 @@ export default function MembersTab({
         undo: () => updateMemberDetails(trip.id, target.id, prevState),
       });
     } catch (err) {
+      console.error('Failed to update member details:', err);
       setError(err?.message || 'Failed to update member.');
+      throw err;
     } finally {
       setSavingEdit(false);
     }

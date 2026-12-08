@@ -18,6 +18,9 @@ const CURRENCY_LOOKUP = Object.fromEntries(CURRENCIES.map((c) => [c.code, c]));
 
 /**
  * Return metadata for a currency code, defaulting safely to INR if unknown.
+ *
+ * @param {string} [currencyCode='INR'] - ISO 4217 currency code.
+ * @returns {{ code: string, name: string, symbol: string, decimals: number, locale: string }} Currency display & precision metadata.
  */
 export function getCurrencyMeta(currencyCode = 'INR') {
   return CURRENCY_LOOKUP[currencyCode] || {
@@ -31,6 +34,9 @@ export function getCurrencyMeta(currencyCode = 'INR') {
 
 /**
  * Multiplier to convert major units (e.g., 9000.00 INR) to integer minor units (900000 paise).
+ *
+ * @param {string} [currencyCode='INR'] - ISO 4217 currency code.
+ * @returns {number} Power-of-10 minor-unit multiplier.
  */
 export function getCurrencyMultiplier(currencyCode = 'INR') {
   const { decimals } = getCurrencyMeta(currencyCode);
@@ -40,6 +46,10 @@ export function getCurrencyMultiplier(currencyCode = 'INR') {
 /**
  * Convert a major currency amount (number or numeric string) to integer minor units.
  * Uses Math.round to absorb IEEE-754 representation artifacts (e.g. 19.99 * 100).
+ *
+ * @param {number|string} amount - Amount in major currency units.
+ * @param {string} [currencyCode='INR'] - ISO 4217 currency code.
+ * @returns {number} Integer minor units (or 0 if invalid).
  */
 export function toMinorUnits(amount, currencyCode = 'INR') {
   const numeric = typeof amount === 'string' ? Number(amount.trim()) : Number(amount);
@@ -50,6 +60,10 @@ export function toMinorUnits(amount, currencyCode = 'INR') {
 
 /**
  * Convert integer minor units back to a decimal number in major units.
+ *
+ * @param {number} minorUnits - Integer amount in minor currency units.
+ * @param {string} [currencyCode='INR'] - ISO 4217 currency code.
+ * @returns {number} Amount in major currency units.
  */
 export function fromMinorUnits(minorUnits, currencyCode = 'INR') {
   const multiplier = getCurrencyMultiplier(currencyCode);
@@ -58,6 +72,11 @@ export function fromMinorUnits(minorUnits, currencyCode = 'INR') {
 
 /**
  * Format integer minor units into a localized human-readable currency string.
+ *
+ * @param {number} minorUnits - Integer amount in minor currency units.
+ * @param {string} [currencyCode='INR'] - ISO 4217 currency code.
+ * @param {{ showSign?: boolean, compact?: boolean }} [options] - Formatting flags.
+ * @returns {string} Localized formatted currency string.
  */
 export function formatMinorCurrency(
   minorUnits,
@@ -88,6 +107,9 @@ export function formatMinorCurrency(
  * - Plain 'YYYY-MM-DD' strings are returned verbatim to avoid UTC-to-local shifts.
  * - Full Date / Timestamp / ISO strings with time are converted to local YYYY-MM-DD
  *   so same-day joins match <input type="date"> values in the user's browser.
+ *
+ * @param {Date|string|number|{ toDate?: () => Date }|null|undefined} value - Date input value.
+ * @returns {string|null} Normalized YYYY-MM-DD key or null.
  */
 export function toDateKey(value) {
   if (!value) return null;
@@ -132,6 +154,10 @@ function formatLocalDateKey(date) {
  *   joinedAt_date <= expenseDate <= leftAt_date (if leftAt is set)
  *
  * Returns true when eligible by date, false otherwise.
+ *
+ * @param {{ joinedAt?: *, leftAt?: *, isActive?: boolean }} member - Member record.
+ * @param {string|Date} expenseDate - Expense calendar date.
+ * @returns {boolean} Whether the member was active on the expense date.
  */
 export function isMemberActiveOnDate(member, expenseDate) {
   if (!member) return false;
@@ -156,6 +182,10 @@ export function isMemberActiveOnDate(member, expenseDate) {
 
 /**
  * Return IDs of all members who are automatically eligible for an expense on `expenseDate`.
+ *
+ * @param {Array<object>} members - Trip member list.
+ * @param {string|Date} expenseDate - Expense calendar date.
+ * @returns {string[]} Eligible member IDs.
  */
 export function getDefaultEligibleMemberIds(members, expenseDate) {
   return (members || [])
@@ -172,6 +202,10 @@ export function getDefaultEligibleMemberIds(members, expenseDate) {
  * - Participants are sorted lexicographically by ID; the first `remainder`
  *   participants receive `base + 1` minor units, the rest receive `base`.
  * - Sum of all returned shares ALWAYS equals `totalMinorUnits` exactly.
+ *
+ * @param {number} totalMinorUnits - Total expense amount in minor units.
+ * @param {string[]} participantIds - Participating member IDs.
+ * @returns {Record<string, number>} Map of memberId to exact minor-unit share.
  */
 export function splitEqualMinorUnits(totalMinorUnits, participantIds) {
   const total = Math.round(Number(totalMinorUnits) || 0);
@@ -198,6 +232,11 @@ export function splitEqualMinorUnits(totalMinorUnits, participantIds) {
 /**
  * Resolve an expense's total in integer minor units and exact share map `{ [memberId]: minorUnits }`.
  * Handles both `equal` splits and `exact` manual splits.
+ *
+ * @param {object} expense - Raw expense record.
+ * @param {Array<object>} [members=[]] - Trip member list.
+ * @param {string} [currencyCode='INR'] - ISO 4217 currency code.
+ * @returns {{ totalMinor: number, sharesByMember: Record<string, number> }} Resolved total and per-member shares.
  */
 export function resolveExpenseShares(expense, members = [], currencyCode = 'INR') {
   const totalMinor =
@@ -230,6 +269,10 @@ export function resolveExpenseShares(expense, members = [], currencyCode = 'INR'
 /**
  * Validate an exact-amount split against the expense total in minor units.
  * Returns { isValid, assignedMinor, remainingMinor }.
+ *
+ * @param {number} totalMinor - Expense total in minor units.
+ * @param {Record<string, number>} exactSharesMinorMap - Per-member assigned minor units.
+ * @returns {{ isValid: boolean, assignedMinor: number, remainingMinor: number }} Validation summary.
  */
 export function validateExactSplitMinor(totalMinor, exactSharesMinorMap) {
   const target = Math.round(Number(totalMinor) || 0);
@@ -252,11 +295,12 @@ export function validateExactSplitMinor(totalMinor, exactSharesMinorMap) {
  *   - netBalanceMinor < 0 means the member OWES money (debtor)
  *   - sum(netBalanceMinor) === 0
  *
- * Simplifies arbitrary graphs and circular debts (e.g. A->B->C->A) into the
- * fewest possible direct transactions by repeatedly matching the largest
- * remaining creditor with the largest remaining debtor.
+ * Simplifies arbitrary graphs and circular debts (e.g. A->B->C->A) into at most
+ * n - 1 direct transactions by repeatedly matching the largest remaining creditor
+ * with the largest remaining debtor.
  *
- * Returns array of `{ from, to, amountMinor }` sorted deterministically.
+ * @param {Record<string, number>} netByMemberMinor - Map of memberId to net minor-unit balance.
+ * @returns {Array<{ from: string, to: string, amountMinor: number }>} Direct settlement transfers.
  */
 export function computeMinimalSettlements(netByMemberMinor) {
   const creditors = [];
@@ -314,6 +358,11 @@ export function computeMinimalSettlements(netByMemberMinor) {
  *   their own split, their own share is subtracted from what they paid, so they are
  *   NEVER counted as owing themselves or being owed their own share.
  * - Pairwise obligations also explicitly skip `participantId === paidBy`.
+ *
+ * @param {Array<object>} [expenses=[]] - Raw expense records.
+ * @param {Array<object>} [members=[]] - Trip member roster.
+ * @param {string} [currencyCode='INR'] - ISO 4217 currency code.
+ * @returns {object} Computed trip totals, member stats, analytics breakdowns, and settlements.
  */
 export function computeTripFinancials(expenses = [], members = [], currencyCode = 'INR') {
   const statsById = {};

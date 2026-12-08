@@ -63,7 +63,13 @@ TripSplit lets travel groups plan multi-stop itineraries together, handle late j
    npm run dev
    ```
 
-4. **Build for production**:
+4. **Run lint & automated tests**:
+   ```bash
+   npm run lint
+   npm test
+   ```
+
+5. **Build for production**:
    ```bash
    npm run build
    ```
