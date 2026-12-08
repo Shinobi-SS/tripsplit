@@ -14,7 +14,6 @@ import {
   Trash2,
   Utensils,
   Car,
-  X,
 } from 'lucide-react';
 import { CATEGORY_MAP, EXPENSE_CATEGORIES } from '../utils/constants.js';
 import {
@@ -35,6 +34,7 @@ import {
   updateExpense,
 } from '../services/tripService.js';
 import { formatDisplayDate, getOffsetDateKey } from '../utils/session.js';
+import ModalDialog from './ModalDialog.jsx';
 
 const CATEGORY_ICON = {
   stay: BedDouble,
@@ -270,27 +270,14 @@ function ExpenseFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl sm:p-6">
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h3 className="text-lg font-bold text-slate-900">
-              {isEditing ? 'Edit Expense' : 'Add Trip Expense'}
-            </h3>
-            <p className="text-xs text-slate-500">
-              Calculated in integer minor units for zero rounding drift.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <ModalDialog
+      title={isEditing ? 'Edit Expense' : 'Add Trip Expense'}
+      subtitle="Calculated in integer minor units for zero rounding drift."
+      maxWidthClass="max-w-2xl"
+      onClose={onClose}
+    >
+      <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 sm:px-6">
           <div className="grid gap-3 sm:grid-cols-12">
             <div className="sm:col-span-7">
               <label className="mb-1 block text-xs font-semibold text-slate-700">Title</label>
@@ -632,26 +619,26 @@ function ExpenseFormModal({
               {error}
             </div>
           )}
+        </div>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-xl bg-brand-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
-            >
-              {saving ? 'Saving...' : isEditing ? 'Update Expense' : 'Save Expense'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-3.5 sm:px-6">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="rounded-xl bg-brand-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+          >
+            {saving ? 'Saving...' : isEditing ? 'Update Expense' : 'Save Expense'}
+          </button>
+        </div>
+      </form>
+    </ModalDialog>
   );
 }
 

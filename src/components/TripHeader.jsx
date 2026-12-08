@@ -68,7 +68,7 @@ export default function TripHeader({
     : 0;
 
   return (
-    <header className="sticky top-0 z-[1100] will-change-transform border-b border-teal-500/40 bg-gradient-to-r from-teal-600 via-emerald-600 to-cyan-700 text-white shadow-md shadow-teal-900/15">
+    <header className="sticky top-0 z-30 will-change-transform border-b border-teal-500/40 bg-gradient-to-r from-teal-600 via-emerald-600 to-cyan-700 text-white shadow-md shadow-teal-900/15">
       <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Left: Back + Compass Badge + Title */}
