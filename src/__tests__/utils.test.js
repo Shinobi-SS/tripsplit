@@ -11,6 +11,8 @@ import {
   getTripDayNumber,
   sameCityName,
 } from '../utils/journey.js';
+import { memberHasFinancialHistory } from '../utils/memberSafety.js';
+import { getDefaultEligibleMemberIds } from '../utils/settlement.js';
 
 describe('cityGuides helper', () => {
   it('returns curated highlights for all 5 Rajasthan demo cities', () => {
@@ -112,5 +114,51 @@ describe('Journey helpers', () => {
     const profiles = buildTravelerProfiles(members, stops);
     expect(profiles[0].joinIndex).toBe(2);
     expect(profiles[0].leaveIndex).toBe(2);
+  });
+});
+
+describe('Safe member removal vs leftAt guard', () => {
+  const expenses = [
+    {
+      id: 'e1',
+      amountMinor: 90000,
+      date: '2026-12-04',
+      paidBy: 'm1',
+      splitAmong: ['m1', 'm2'],
+    },
+  ];
+  const settlementRecords = [{ id: 'm2__m1', from: 'm2', to: 'm1', settled: false }];
+
+  it('marks a zero-expense member as eligible for hard removal', () => {
+    expect(
+      memberHasFinancialHistory('m3', {
+        expenses,
+        settlementRecords,
+        financials: {
+          memberStats: [
+            { memberId: 'm1', paidMinor: 90000, consumedMinor: 45000, paidCount: 1, includedCount: 1 },
+            { memberId: 'm2', paidMinor: 0, consumedMinor: 45000, paidCount: 0, includedCount: 1 },
+            { memberId: 'm3', paidMinor: 0, consumedMinor: 0, paidCount: 0, includedCount: 0 },
+          ],
+          settlements: [{ from: 'm2', to: 'm1', amountMinor: 45000 }],
+        },
+      })
+    ).toBe(false);
+  });
+
+  it('blocks hard removal for a member with expenses and preserves past splits via leftAt', () => {
+    expect(
+      memberHasFinancialHistory('m2', {
+        expenses,
+        settlementRecords,
+      })
+    ).toBe(true);
+
+    const membersAfterSoftExit = [
+      { id: 'm1', name: 'Aman', joinedAt: '2026-12-04T06:00', leftAt: null, isActive: true },
+      { id: 'm2', name: 'Riya', joinedAt: '2026-12-04T06:00', leftAt: '2026-12-05T15:00', isActive: false },
+    ];
+    expect(getDefaultEligibleMemberIds(membersAfterSoftExit, '2026-12-04')).toEqual(['m1', 'm2']);
+    expect(getDefaultEligibleMemberIds(membersAfterSoftExit, '2026-12-06')).toEqual(['m1']);
   });
 });

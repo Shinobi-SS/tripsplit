@@ -302,6 +302,31 @@ export async function updateMemberDetails(tripId, memberId, updates) {
 }
 
 /**
+ * Hard-delete a member document (only safe when member has zero financial history).
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @param {string} memberId - Member document ID to delete.
+ * @returns {Promise<void>}
+ */
+export async function removeMember(tripId, memberId) {
+  const firestore = ensureDb();
+  await deleteDoc(doc(firestore, 'trips', tripId, 'members', memberId));
+}
+
+/**
+ * Restore a previously deleted member document with its original ID (for Undo).
+ *
+ * @param {string} tripId - Firestore trip document ID.
+ * @param {string} memberId - Original member document ID.
+ * @param {object} memberData - Previously saved member document fields.
+ * @returns {Promise<void>}
+ */
+export async function restoreMember(tripId, memberId, memberData) {
+  const firestore = ensureDb();
+  await setDoc(doc(firestore, 'trips', tripId, 'members', memberId), memberData);
+}
+
+/**
  * Atomically update journey fields (`homeCity`, `joinStopId`, `leaveStopId`, `inboundMode`, `outboundMode`)
  * across one or more members without overwriting unrelated member, stop, or expense fields.
  *

@@ -438,7 +438,10 @@ export default function TripWorkspace({ tripId, onBackHome }) {
               trip={trip}
               members={members}
               currentMember={currentMember}
+              expenses={expenses}
+              settlementRecords={settlementRecords}
               financials={financials}
+              onSelectMember={handleSelectMember}
               onRecordAction={recordUndoableAction}
             />
           )}
